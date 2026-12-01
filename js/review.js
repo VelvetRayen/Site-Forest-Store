@@ -1,3 +1,4 @@
+/* ---------- background particles ---------- */
 const canvas = document.getElementById('particles-canvas');
 const ctx = canvas.getContext('2d');
 let particlesArray = [];
@@ -57,6 +58,7 @@ function animateParticles() {
 }
 animateParticles();
 
+/* ---------- reviews list ---------- */
 let allReviews = [];
 let reviewsError = false;
 
@@ -121,15 +123,15 @@ function renderReviews() {
         </div>
 
         <div style="background:rgba(0,255,82,.05); border:1px solid rgba(0,255,82,.1); padding:6px 12px; border-radius:8px; display:inline-block; margin-bottom:12px;">
-          <span style="color:#9ca3af; font-size:11px;">Purchased: </span>
+          <span style="color:#9ca3af; font-size:11px;">${r.verified ? 'Purchased' : 'Product'}: </span>
           <strong style="color:#fff; font-size:12px;">${esc(r.product)}</strong>
         </div>
 
         <p style="color:#d1d5db; font-size:13.5px; line-height:1.6; margin:0 0 12px;">"${esc(r.text)}"</p>
       </div>
 
-      <div style="border-top:1px solid rgba(255,255,255,.05); padding-top:10px; display:flex; justify-content:space-between; align-items:center; font-size:11px; color:#6b7280;">
-        <span><i data-lucide="check-circle-2" style="width:12px; height:12px; color:var(--green-a); display:inline;"></i> Verified Buyer</span>
+      <div style="border-top:1px solid rgba(255,255,255,.05); padding-top:10px; display:flex; justify-content:space-between; align-items:center; font-size:11px; color:#8b93a1;">
+        ${r.verified ? '<span><i data-lucide="check-circle-2" style="width:12px; height:12px; color:var(--green-a); display:inline;"></i> Verified Buyer</span>' : '<span></span>'}
         <span>${esc(timeAgo(r.date))}</span>
       </div>
     </div>
@@ -179,6 +181,7 @@ document.getElementById('reviews-pagination').addEventListener('click', e => {
   changeReviewPage(parseInt(btn.getAttribute('data-page'), 10));
 });
 
+/* ---------- review form ---------- */
 let currentSelectedStars = 5;
 const starIcons = document.querySelectorAll('#star-selector i');
 
@@ -237,6 +240,7 @@ async function submitNewReview(e) {
   showToast("Thank you for your feedback!", "Your review has been published successfully.");
 }
 
+/* ---------- toast ---------- */
 let toastTimer = null;
 function showToast(title, description) {
   let toast = document.getElementById('review-toast');
@@ -257,30 +261,12 @@ function showToast(title, description) {
   toastTimer = setTimeout(() => toast.classList.remove('show'), 5000);
 }
 
-let progress = 0;
-const fill = document.getElementById('load-bar-fill');
-const percentEl = document.getElementById('load-percent');
+/* ---------- startup ---------- */
+loadReviews();
+Auth.render();
+if (window.lucide) lucide.createIcons();
 
-const loadInterval = setInterval(() => {
-  progress = Math.min(progress + 4, 100);
-  fill.style.width = progress + '%';
-  percentEl.textContent = progress + '%';
-
-  if (progress >= 100) {
-    clearInterval(loadInterval);
-    setTimeout(() => {
-      const ls = document.getElementById('loading-screen');
-      ls.style.opacity = '0';
-      setTimeout(() => {
-        ls.style.display = 'none';
-        document.getElementById('site').style.display = 'block';
-        loadReviews();
-        Auth.render();
-      }, 400);
-    }, 200);
-  }
-}, 25);
-
+/* ---------- mobile menu and quick-access menu ---------- */
 const menuBtn = document.getElementById('menu-btn');
 const mobileMenu = document.getElementById('mobile-menu');
 let menuOpen = false;

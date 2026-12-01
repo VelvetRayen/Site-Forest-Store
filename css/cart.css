@@ -147,7 +147,7 @@ html.cart-open {
   background: none;
   border: none;
   border-radius: 10px;
-  color: #6b7280;
+  color: #8b93a1;
   cursor: pointer;
   transition: color 0.2s ease, background 0.2s ease;
 }
@@ -235,7 +235,7 @@ html.cart-open {
   background: none;
   border: none;
   border-radius: 8px;
-  color: #6b7280;
+  color: #8b93a1;
   cursor: pointer;
   transition: color 0.2s ease, background 0.2s ease;
 }
@@ -310,11 +310,7 @@ html.cart-open {
   background: rgba(10, 13, 10, 0.98);
 }
 
-.cart-footer[hidden] {
-  display: none;
-}
-
-.cart-total {
+.cart-footer.cart-total {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -440,3 +436,21 @@ html.cart-open {
     animation: none;
   }
 }
+
+/* Cart/availability notice (shown on every page) */
+.cart-toast {
+  position: fixed; bottom: 20px; inset-inline-end: 20px; z-index: 2600;
+  max-width: min(380px, calc(100vw - 40px));
+  display: flex; flex-direction: column; gap: 4px;
+  background: #0d120d; border: 1px solid rgba(0, 255, 82, 0.4); border-radius: 12px;
+  padding: 14px 16px; box-shadow: 0 0 20px rgba(0, 255, 82, 0.2);
+  transform: translateY(120px); opacity: 0; pointer-events: none;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+.cart-toast.is-visible { transform: translateY(0); opacity: 1; }
+.cart-toast-title { color: #fff; font-weight: 800; font-size: 14px; }
+.cart-toast-body { color: #d1d5db; font-size: 12.5px; line-height: 1.5; }
+@media (prefers-reduced-motion: reduce) { .cart-toast { transition: none; } }
+
+/* Visible keyboard focus everywhere the cart stylesheet is loaded */
+:focus-visible { outline: 2px solid var(--green-a, #00ff52); outline-offset: 2px; }

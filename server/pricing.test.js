@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { computeOrder, isValidPriceLabel, parsePrice } = require('./pricing');
+const { computeOrder, isValidPriceLabel, parsePrice, startingPrice, withStartingPrice, needsPackSelection, validateProduct, normalizeProduct, prepareProduct, slugify } = require('./pricing');
 
 const catalog = [
   { id: 'a', title: 'Bot', price: '$15.00', inStock: true },
@@ -38,4 +38,57 @@ test('price label validation', () => {
   assert.ok(!isValidPriceLabel('$0'));
   assert.ok(!isValidPriceLabel('<b>5</b> TND'));
   assert.equal(parsePrice('39 TND').currency, 'TND');
+});
+
+test('integer math: no floating point drift', () => {
+  const cat = [{ id: 'x', title: 'X', price: '$0.10', inStock: true }, { id: 'y', title: 'Y', price: '12,5 TND', inStock: true }];
+  assert.equal(computeOrder([{ id: 'x', qty: 3 }], cat).total, '$0.30');
+  assert.equal(computeOrder([{ id: 'y', qty: 3 }], cat).total, '37.50 TND');
+});
+
+test('starting price comes from the cheapest variant', () => {
+  assert.equal(startingPrice([{ price: '32 TND' }, { price: '16 TND' }]), 'From 16 TND');
+  assert.equal(withStartingPrice({ price: '$4.00', variants: [{ title: 'a', price: '16 TND' }, { title: 'b', price: '32 TND' }] }).price, 'From 16 TND');
+  assert.equal(withStartingPrice({ price: '$4.00' }).price, '$4.00');
+});
+
+test('"From" products without variants cannot be ordered at the minimum price', () => {
+  assert.ok(needsPackSelection({ price: 'From $3.00' }));
+  assert.ok(!needsPackSelection({ price: 'From $3.00', variants: [{ title: 'a', price: '$3.00' }] }));
+  assert.match(computeOrder([{ id: 'p', qty: 1 }], [{ id: 'p', title: 'PUBG', price: 'From $3.00', inStock: true }]).error, /pack selection/);
+});
+
+test('every product in catalog.json passes validation', () => {
+  for (const p of require('./catalog.json')) assert.equal(validateProduct(p), null, p.id);
+  assert.ok(validateProduct({ id: 'a', title: 'A', category: 'nope', price: '$1.00', inStock: true }));
+  assert.ok(validateProduct({ id: 'a', title: 'A', category: 'app', price: '$1.00', inStock: true, image: 'javascript:alert(1)' }));
+});
+
+test('slugify builds safe ids', () => {
+  assert.equal(slugify('Spotify Premium (1 Year)!'), 'spotify-premium-1-year');
+  assert.equal(slugify('Café  Crème'), 'cafe-creme');
+  assert.equal(slugify('مرحبا'), '');
+});
+
+test('normalizeProduct trims, applies defaults and derives the variant price', () => {
+  const p = normalizeProduct({ title: '  Disney   Plus ', category: 'subs', price: 'x', variants: [{ title: ' 1 month ', price: ' 12 TND ' }, { title: '1 year', price: '90 TND' }], features: [' a ', '', 'b'] });
+  assert.equal(p.id, 'disney-plus');
+  assert.equal(p.title, 'Disney Plus');
+  assert.equal(p.price, 'From 12 TND');
+  assert.deepEqual(p.features, ['a', 'b']);
+  assert.equal(p.inStock, true);
+  assert.equal(p.visible, true);
+  assert.equal(p.icon, 'box');
+});
+
+test('prepareProduct rejects bad input with a readable error', () => {
+  const base = { title: 'X', category: 'app', price: '$5.00' };
+  assert.equal(prepareProduct(base).error, null);
+  assert.match(prepareProduct(Object.assign({}, base, { price: 'five' })).error, /price/);
+  assert.match(prepareProduct(Object.assign({}, base, { price: 'From $5.00' })).error, /variant/);
+  assert.match(prepareProduct(Object.assign({}, base, { variants: [{ title: 'a', price: 'bad' }] })).error, /variant/);
+  assert.match(prepareProduct(Object.assign({}, base, { variants: [{ title: 'a', price: '$1.00' }, { title: 'a', price: '$2.00' }] })).error, /duplicate/);
+  assert.match(prepareProduct(Object.assign({}, base, { title: '!!!' })).error, /id/i);
+  assert.match(prepareProduct(Object.assign({}, base, { features: new Array(9).fill('f') })).error, /features/);
+  assert.match(prepareProduct(Object.assign({}, base, { visible: 'yes' })).error, /visible/);
 });

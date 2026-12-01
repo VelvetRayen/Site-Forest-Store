@@ -107,20 +107,7 @@ a { text-decoration: none; color: inherit; }
     gap: 12px;
   }
 
-.server-logo-slot {
-    width: 42px;
-    height: 42px;
-    border-radius: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 0 20px rgba(0, 255, 82, 0.4);
-    background: rgba(0, 0, 0, 0.2);
-    padding: 4px;
-    overflow: hidden;
-  }
 
-.server-logo-slot img { width: 100%; height: 100%; object-fit: contain; }
 
 .server-name { font-weight: 800; font-size: 22px; color: #ffffff; letter-spacing: -0.02em; }
 

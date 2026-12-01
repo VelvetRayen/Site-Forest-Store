@@ -1,3 +1,4 @@
+/* ---------- background particles ---------- */
 const canvas = document.getElementById('particles-canvas');
 const ctx = canvas.getContext('2d');
 let particlesArray = [];
@@ -56,81 +57,29 @@ function animateParticles() {
 }
 animateParticles();
 
+/* ---------- footer year ---------- */
 document.getElementById('year').textContent = new Date().getFullYear();
 
-let progress = 0;
-const fill = document.getElementById('load-bar-fill');
-const percentEl = document.getElementById('load-percent');
-const loadInterval = setInterval(() => {
-  progress = Math.min(progress + 6, 100);
-  fill.style.width = progress + '%';
-  percentEl.textContent = progress + '%';
-  if (progress >= 100) {
-    clearInterval(loadInterval);
-    setTimeout(() => {
-      const ls = document.getElementById('loading-screen');
-      ls.style.opacity = '0';
-      setTimeout(() => {
-        ls.style.display = 'none';
-        document.getElementById('site').style.display = 'flex';
-        if (window.lucide) lucide.createIcons();
-      }, 400);
-    }, 150);
-  }
-}, 20);
+if (window.lucide) lucide.createIcons();
 
-const DISCORD_CLIENT_ID = "1553131920823689226";
+/* ---------- Discord login (logic lives in auth.js) ---------- */
+document.getElementById('discord-login-btn').addEventListener('click', () => Auth.startDiscordLogin());
 
-function newOAuthState() {
-  const bytes = new Uint8Array(16);
-  crypto.getRandomValues(bytes);
-  const state = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
-  sessionStorage.setItem('forest_oauth_state', state);
-  return state;
-}
+(function handleLoginPage() {
+  const ui = { info: m => showToast(m, 'info'), error: m => showToast(m, 'error'), success: m => showToast(m, 'success') };
 
-function handleDiscordLogin() {
-  Auth.rememberNext();
-  const currentRedirectUri = window.location.origin + window.location.pathname;
-  const discordAuthUrl = `https://discord.com/oauth2/authorize?client_id=${DISCORD_CLIENT_ID}&response_type=token&redirect_uri=${encodeURIComponent(currentRedirectUri)}&scope=identify+email&state=${newOAuthState()}`;
-  window.location.href = discordAuthUrl;
-}
-
-(function checkDiscordCallback() {
-  const hash = window.location.hash;
-
-  if (!hash.includes("access_token") && Auth.isLoggedIn()) {
-    Auth.rememberNext();
-    window.location.replace(Auth.consumeNext());
+  // Returning from Discord: verify, create the session, then go back to the page the visitor came from.
+  if (Auth.hasOAuthCallback()) {
+    Auth.completeDiscordLogin(ui).then(result => {
+      if (result && result.ok) setTimeout(() => window.location.replace(result.next), 1500);
+    });
     return;
   }
-  if (hash && hash.includes("access_token")) {
-    const params = new URLSearchParams(hash.substring(1));
-    const accessToken = params.get("access_token");
-    const expectedState = sessionStorage.getItem('forest_oauth_state');
-    sessionStorage.removeItem('forest_oauth_state');
-    window.history.replaceState({}, document.title, window.location.pathname);
-
-    if (!accessToken || !expectedState || params.get("state") !== expectedState) {
-      showToast("Login could not be verified. Please try again.", "error");
-      return;
-    }
-
-    showToast("Connecting with Discord...", "info");
-    Auth.request('/api/auth/discord', { method: 'POST', body: { accessToken } })
-      .then(res => {
-        if (!res.ok || !res.data.token) {
-          showToast(res.data.error || "Discord connection failed.", "error");
-          return;
-        }
-        Auth.setSession(res.data.token, res.data.user);
-        showToast(`Welcome back, ${res.data.user.name}!`, "success");
-        setTimeout(() => { window.location.href = Auth.consumeNext(); }, 1500);
-      })
-      .catch(() => showToast("Server unreachable. It may be waking up, try again in a moment.", "error"));
-  }
+  // Already signed in: nothing to do here.
+  if (Auth.isLoggedIn()) window.location.replace(Auth.nextFromContext());
 })();
 
+/* ---------- toast ---------- */
 function showToast(message, type = 'success') {
   const toast = document.getElementById('toast');
   const toastTitle = document.getElementById('toast-title');

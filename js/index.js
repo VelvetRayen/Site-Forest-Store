@@ -1,3 +1,4 @@
+/* ---------- background particles ---------- */
 const canvas = document.getElementById('particles-canvas');
 const ctx = canvas.getContext('2d');
 let particlesArray = [];
@@ -57,62 +58,25 @@ function animateParticles() {
 }
 animateParticles();
 
+/* ---------- site details ---------- */
 const SITE_CONFIG = {
   serverName: "Forest Store",
-  logoUrl: "assets/img/logo.png",
   discordUrl: "https://discord.gg/akJzbRqeK"
 };
 
-document.title = SITE_CONFIG.serverName + " | Forest Store Premier Digital Marketplace";
 document.querySelectorAll('.server-name, .server-name-inline').forEach(el => {
   el.textContent = SITE_CONFIG.serverName;
 });
 document.querySelectorAll('.discord-link').forEach(el => {
   el.href = SITE_CONFIG.discordUrl;
 });
-
-document.querySelectorAll('.server-logo-slot').forEach(el => {
-  if (SITE_CONFIG.logoUrl) {
-    const img = document.createElement('img');
-    img.src = SITE_CONFIG.logoUrl;
-    img.alt = SITE_CONFIG.serverName;
-    img.style.width = '100%';
-    img.style.height = '100%';
-    img.style.objectFit = 'cover';
-    img.onerror = () => {
-      el.style.background = 'linear-gradient(135deg, #00ff52, #15803d)';
-      el.textContent = SITE_CONFIG.serverName.charAt(0).toUpperCase();
-    };
-    el.appendChild(img);
-  } else {
-    el.style.background = 'linear-gradient(135deg, #00ff52, #15803d)';
-    el.textContent = SITE_CONFIG.serverName.charAt(0).toUpperCase();
-  }
-});
 document.getElementById('year').textContent = new Date().getFullYear();
 
-let progress = 0;
-const fill = document.getElementById('load-bar-fill');
-const percentEl = document.getElementById('load-percent');
-const loadInterval = setInterval(() => {
-  progress = Math.min(progress + 2, 100);
-  fill.style.width = progress + '%';
-  percentEl.textContent = progress + '%';
-  if (progress >= 100) {
-    clearInterval(loadInterval);
-    setTimeout(() => {
-      const ls = document.getElementById('loading-screen');
-      ls.style.opacity = '0';
-      setTimeout(() => {
-        ls.style.display = 'none';
-        document.getElementById('site').style.display = 'block';
-        setLanguage(currentLang);
-        Auth.render();
-      }, 400);
-    }, 250);
-  }
-}, 40);
+/* ---------- startup ---------- */
+setLanguage(currentLang);
+Auth.render();
 
+/* ---------- navbar and mobile menu ---------- */
 const navbar = document.getElementById('navbar');
 window.addEventListener('scroll', () => {
   if (window.scrollY > 50) navbar.classList.add('scrolled');
@@ -143,6 +107,7 @@ document.addEventListener('click', (e) => {
   }
 });
 
+/* ---------- quick-access menu ---------- */
 const quickBtn = document.getElementById('quick-btn');
 const quickMenu = document.getElementById('quick-menu');
 if (quickBtn && quickMenu) {
@@ -157,6 +122,7 @@ if (quickBtn && quickMenu) {
   });
 }
 
+/* ---------- responsive grids ---------- */
 function applyResponsive() {
   const wide = window.innerWidth >= 900;
   const featuresGrid = document.getElementById('features-grid');
@@ -172,6 +138,7 @@ function applyResponsive() {
 applyResponsive();
 window.addEventListener('resize', applyResponsive);
 
+/* ---------- typing effect ---------- */
 let wordIndex = 0, charIndex = 0, isDeleting = false;
 const targetElement = document.getElementById("typed-text");
 

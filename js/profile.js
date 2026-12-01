@@ -1,3 +1,4 @@
+/* ---------- session and helpers ---------- */
 const user = Auth.getUser();
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -22,6 +23,7 @@ function localInvoices() {
   try { return JSON.parse(localStorage.getItem('forest_invoices')) || {}; } catch (e) { return {}; }
 }
 
+/* ---------- orders ---------- */
 async function loadOrders() {
   let res;
   try { res = await Auth.request('/api/orders/mine'); } catch (e) { return null; }
@@ -43,7 +45,7 @@ function renderOrders() {
   const body = $('user-orders-body');
   $('user-orders-count').textContent = orders.length + (orders.length === 1 ? ' order' : ' orders');
   if (!orders.length) {
-    body.innerHTML = '<tr class="empty-row"><td colspan="5">No orders yet. <a href="store.html">Visit the store</a></td></tr>';
+    body.innerHTML = '<tr class="empty-row"><td colspan="5">No orders yet. <a href="/store">Visit the store</a></td></tr>';
     return;
   }
   body.innerHTML = orders.map((o, i) => `<tr>
@@ -53,6 +55,7 @@ function renderOrders() {
   icons();
 }
 
+/* ---------- invoice modal ---------- */
 const modal = $('invoice-modal');
 function openInvoice(o) {
   $('invoice-body').innerHTML = `
@@ -81,20 +84,28 @@ function closeInvoice() {
   document.body.style.overflow = '';
 }
 
-function submitTicket(e) {
+/* ---------- support tickets ---------- */
+// Tickets go to the server (stored + sent to the support Discord channel), not just this browser.
+async function submitTicket(e) {
   e.preventDefault();
   const subject = $('ticket-subject').value.trim(), message = $('ticket-message').value.trim();
-  if (!subject || !message) return;
-  const id = 'TCK-' + Date.now().toString().slice(-6);
+  if (subject.length < 3 || message.length < 10) { toast('Please add a subject (3+ characters) and a message (10+ characters).'); return; }
+  const btn = $('ticket-submit');
+  if (btn.disabled) return;
+  btn.disabled = true;
   try {
-    const list = JSON.parse(localStorage.getItem('forest_tickets') || '[]');
-    list.push({ id, userId: user.discordId, subject, message, date: new Date().toLocaleString(), status: 'Open' });
-    localStorage.setItem('forest_tickets', JSON.stringify(list));
-  } catch (err) {  }
-  toast(`Ticket ${id} submitted successfully! We will contact you soon.`);
-  $('support-ticket-form').reset();
+    const res = await Auth.request('/api/tickets', { method: 'POST', timeoutMs: 45000, body: { subject, message, email: user.email || '' } });
+    if (!res.ok) { toast(res.data.error || 'Your ticket could not be sent. Please try again.'); return; }
+    toast(`Ticket ${res.data.ticket.ticketId} submitted successfully! We will contact you soon.`);
+    $('support-ticket-form').reset();
+  } catch (err) {
+    toast('Server unreachable. Your ticket was not sent, please try again in a moment.');
+  } finally {
+    btn.disabled = false;
+  }
 }
 
+/* ---------- init ---------- */
 function init() {
   $('user-profile-name').textContent = user.name;
   $('user-email').textContent = user.email || '';
@@ -116,6 +127,7 @@ function init() {
   $('user-orders-body').addEventListener('click', e => {
     const b = e.target.closest('.btn-invoice'); if (b) openInvoice(orders[+b.dataset.i]);
   });
+  $('support-ticket-form').addEventListener('submit', submitTicket);
   $('inv-close').addEventListener('click', closeInvoice);
   $('inv-print').addEventListener('click', () => window.print());
   modal.addEventListener('click', e => { if (e.target === modal) closeInvoice(); });

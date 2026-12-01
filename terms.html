@@ -18,6 +18,7 @@
 
 <link rel="stylesheet" href="css/terms.css">
 <link rel="stylesheet" href="css/cart.css">
+<link rel="stylesheet" href="css/brand.css">
 <script src="js/config.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/cart.js"></script>
@@ -33,19 +34,17 @@
 
   <header id="navbar">
     <div class="nav-container">
-      <a href="index.html" class="brand-link">
-        <div class="server-logo-slot">
-          <img src="assets/img/logo.png" alt="Forest Store Logo">
-        </div>
+      <a href="/" class="brand-link">
+        <div class="server-logo-slot"><img src="assets/img/logo.png" alt="" width="42" height="42" decoding="async"></div>
         <span class="server-name" data-en="Forest Store" data-ar="فورست ستور">Forest Store</span>
       </a>
 
       <nav class="nav-links-wrapper desktop-only">
-        <a href="index.html" class="nav-link" data-en="Home" data-ar="الرئيسية">Home</a>
-        <a href="terms.html" class="nav-link active" data-en="Rules" data-ar="القواعد">Rules</a>
-        <a href="store.html" class="nav-link" data-en="Store" data-ar="المتجر">Store</a>
-        <a href="review.html" class="nav-link" data-en="Reviews" data-ar="التقييمات">Reviews</a>
-        <a href="faq.html" class="nav-link" data-en="FAQ" data-ar="الأسئلة">FAQ</a>
+        <a href="/" class="nav-link" data-en="Home" data-ar="الرئيسية">Home</a>
+        <a href="/terms" class="nav-link active" data-en="Rules" data-ar="القواعد">Rules</a>
+        <a href="/store" class="nav-link" data-en="Store" data-ar="المتجر">Store</a>
+        <a href="/review" class="nav-link" data-en="Reviews" data-ar="التقييمات">Reviews</a>
+        <a href="/faq" class="nav-link" data-en="FAQ" data-ar="الأسئلة">FAQ</a>
       </nav>
 
       <div class="desktop-only" style="display:flex; align-items:center; gap:14px;">
@@ -67,11 +66,11 @@
     </div>
 
     <div class="mobile-menu mobile-only" id="mobile-menu" style="flex-direction:column; background:rgba(10, 13, 10, 0.98); backdrop-filter:blur(20px); border-top:1px solid rgba(0,255,82,0.1); padding:20px 24px; margin-top:14px;">
-      <a href="index.html" class="nav-link" data-en="Home" data-ar="الرئيسية" style="padding:12px 0;">Home</a>
-      <a href="terms.html" class="nav-link active" data-en="Rules" data-ar="القواعد" style="padding:12px 0;">Rules</a>
-      <a href="store.html" class="nav-link" data-en="Store" data-ar="المتجر" style="padding:12px 0;">Store</a>
-      <a href="review.html" class="nav-link" data-en="Reviews" data-ar="التقييمات" style="padding:12px 0;">Reviews</a>
-      <a href="faq.html" class="nav-link" data-en="FAQ" data-ar="الأسئلة" style="padding:12px 0;">FAQ</a>
+      <a href="/" class="nav-link" data-en="Home" data-ar="الرئيسية" style="padding:12px 0;">Home</a>
+      <a href="/terms" class="nav-link active" data-en="Rules" data-ar="القواعد" style="padding:12px 0;">Rules</a>
+      <a href="/store" class="nav-link" data-en="Store" data-ar="المتجر" style="padding:12px 0;">Store</a>
+      <a href="/review" class="nav-link" data-en="Reviews" data-ar="التقييمات" style="padding:12px 0;">Reviews</a>
+      <a href="/faq" class="nav-link" data-en="FAQ" data-ar="الأسئلة" style="padding:12px 0;">FAQ</a>
     </div>
   </header>
 
@@ -202,10 +201,10 @@
 
     <div class="quick-access-wrapper">
       <div class="quick-access-menu" id="quick-menu">
-        <a href="index.html" class="quick-access-item"><i data-lucide="home" style="width:16px;height:16px;"></i> <span data-en="Home" data-ar="الرئيسية">Home</span></a>
-        <a href="store.html" class="quick-access-item"><i data-lucide="shopping-bag" style="width:16px;height:16px;"></i> <span data-en="Store" data-ar="المتجر">Store</span></a>
-        <a href="internet.html" class="quick-access-item"><i data-lucide="arrow-down-up" style="width:16px;height:16px;"></i> <span data-en="ForFaits" data-ar="العروض">ForFaits</span></a>
-        <a href="tax.html" class="quick-access-item"><i data-lucide="calculator" style="width:16px;height:16px;"></i> <span data-en="Tax" data-ar="الضريبة">Tax</span></a>
+        <a href="/" class="quick-access-item"><i data-lucide="home" style="width:16px;height:16px;"></i> <span data-en="Home" data-ar="الرئيسية">Home</span></a>
+        <a href="/store" class="quick-access-item"><i data-lucide="shopping-bag" style="width:16px;height:16px;"></i> <span data-en="Store" data-ar="المتجر">Store</span></a>
+        <a href="/internet" class="quick-access-item"><i data-lucide="arrow-down-up" style="width:16px;height:16px;"></i> <span data-en="ForFaits" data-ar="العروض">ForFaits</span></a>
+        <a href="/tax" class="quick-access-item"><i data-lucide="calculator" style="width:16px;height:16px;"></i> <span data-en="Tax" data-ar="الضريبة">Tax</span></a>
       </div>
       <button class="quick-access-btn" id="quick-btn" title="Quick Access">
         <i data-lucide="zap" style="width:24px;height:24px;"></i>
@@ -220,12 +219,10 @@
         
         <div>
           <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
-            <div class="server-logo-slot" style="width: 40px; height: 40px; border-radius: 10px;">
-              <img src="assets/img/logo.png" alt="Forest Store Logo">
-            </div>
+            <div class="server-logo-slot"><img src="assets/img/logo.png" alt="" width="42" height="42" decoding="async"></div>
             <span class="server-name" style="font-weight: 900; font-size: 22px; color: #fff;" data-en="Forest Store" data-ar="فورست ستور">Forest Store</span>
           </div>
-          <p style="color: #6b7280; font-size: 14px; line-height: 1.7; margin: 0 0 20px; max-width: 320px;" data-en="Your premium digital marketplace for gaming and digital products. We provide instant delivery, secure payments, and 24/7 customer support." data-ar="متجرك الرقمي المميز للألعاب والمنتجات الرقمية. نقدم تسليماً فورياً، مدفوعات آمنة، ودعماً فنياً على مدار الساعة.">
+          <p style="color: #8b93a1; font-size: 14px; line-height: 1.7; margin: 0 0 20px; max-width: 320px;" data-en="Your premium digital marketplace for gaming and digital products. We provide instant delivery, secure payments, and 24/7 customer support." data-ar="متجرك الرقمي المميز للألعاب والمنتجات الرقمية. نقدم تسليماً فورياً، مدفوعات آمنة، ودعماً فنياً على مدار الساعة.">
             Your premium digital marketplace for gaming and digital products. We provide instant delivery, secure payments, and 24/7 customer support.
           </p>
         </div>
@@ -236,9 +233,9 @@
             <span style="position: absolute; bottom: 0; left: 0; width: 24px; height: 2px; background: var(--green-a);"></span>
           </h4>
           <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px;">
-            <li><a href="index.html" style="color: #6b7280; text-decoration: none;">• Home</a></li>
-            <li><a href="store.html" style="color: #6b7280; text-decoration: none;">• Store</a></li>
-            <li><a href="review.html" style="color: #6b7280; text-decoration: none;">• Reviews</a></li>
+            <li><a href="/" style="color: #8b93a1; text-decoration: none;">• Home</a></li>
+            <li><a href="/store" style="color: #8b93a1; text-decoration: none;">• Store</a></li>
+            <li><a href="/review" style="color: #8b93a1; text-decoration: none;">• Reviews</a></li>
           </ul>
         </div>
 
@@ -248,9 +245,9 @@
             <span style="position: absolute; bottom: 0; left: 0; width: 24px; height: 2px; background: var(--green-a);"></span>
           </h4>
           <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px;">
-            <li><a href="faq.html" style="color: #6b7280; text-decoration: none;">• FAQ</a></li>
-            <li><a href="terms.html" style="color: #6b7280; text-decoration: none;">• Terms of Service</a></li>
-            <li><a href="index.html#About" style="color: #6b7280; text-decoration: none;">• About Us</a></li>
+            <li><a href="/faq" style="color: #8b93a1; text-decoration: none;">• FAQ</a></li>
+            <li><a href="/terms" style="color: #8b93a1; text-decoration: none;">• Terms of Service</a></li>
+            <li><a href="/#about" style="color: #8b93a1; text-decoration: none;">• About Us</a></li>
           </ul>
         </div>
 
@@ -259,7 +256,7 @@
             <span data-en="Contact Us" data-ar="اتصل بنا">Contact Us</span>
             <span style="position: absolute; bottom: 0; left: 0; width: 24px; height: 2px; background: var(--green-a);"></span>
           </h4>
-          <p style="color: #6b7280; font-size: 13px; margin: 0 0 16px;" data-en="Have a question? Send us a message." data-ar="لديك سؤال؟ أرسل لنا رسالة.">Have a question? Send us a message.</p>
+          <p style="color: #8b93a1; font-size: 13px; margin: 0 0 16px;" data-en="Have a question? Send us a message." data-ar="لديك سؤال؟ أرسل لنا رسالة.">Have a question? Send us a message.</p>
           
           <form action="https://formspree.io/f/myeznbro" method="POST" style="display: flex; flex-direction: column; gap: 10px;">
             <input type="email" name="email" class="form-input" required placeholder="Enter your email" data-en-placeholder="Enter your email" data-ar-placeholder="أدخل بريدك الإلكتروني" />
@@ -270,7 +267,7 @@
 
       </div>
 
-      <div class="footer-bottom-flex" style="border-top: 1px solid rgba(255, 255, 255, 0.05); padding-top: 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; font-size: 13px; color: #6b7280;">
+      <div class="footer-bottom-flex" style="border-top: 1px solid rgba(255, 255, 255, 0.05); padding-top: 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; font-size: 13px; color: #8b93a1;">
         <div>© <span id="year">2026</span> <strong style="color: #fff;" data-en="Forest Store" data-ar="فورست ستور">Forest Store</strong>. <span data-en="All rights reserved." data-ar="جميع الحقوق محفوظة.">All rights reserved.</span></div>
         <div style="display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap;">
           <span style="color: var(--green-a);" data-en="Online 24/7" data-ar="متواجدون 24/7">Online 24/7</span>

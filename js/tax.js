@@ -1,3 +1,4 @@
+/* ---------- background particles ---------- */
 const canvas = document.getElementById('particles-canvas');
 const ctx = canvas.getContext('2d');
 let particlesArray = [];
@@ -56,6 +57,7 @@ function animateParticles() {
 }
 animateParticles();
 
+/* ---------- calculator ---------- */
 let currentMethod = 'ooredoo';
 
 function selectMethod(method) {
@@ -151,28 +153,9 @@ function copyResult() {
   }, 2500);
 }
 
-let progress = 0;
-const fill = document.getElementById('load-bar-fill');
-const percentEl = document.getElementById('load-percent');
+if (window.lucide) lucide.createIcons();
 
-const loadInterval = setInterval(() => {
-  progress = Math.min(progress + 5, 100);
-  fill.style.width = progress + '%';
-  percentEl.textContent = progress + '%';
-
-  if (progress >= 100) {
-    clearInterval(loadInterval);
-    setTimeout(() => {
-      const ls = document.getElementById('loading-screen');
-      ls.style.opacity = '0';
-      setTimeout(() => {
-        ls.style.display = 'none';
-        document.getElementById('site').style.display = 'block';
-      }, 400);
-    }, 200);
-  }
-}, 25);
-
+/* ---------- mobile menu and quick-access menu ---------- */
 const menuBtn = document.getElementById('menu-btn');
 const mobileMenu = document.getElementById('mobile-menu');
 let menuOpen = false;
@@ -214,5 +197,7 @@ if (quickBtn && quickMenu) {
     }
   });
 }
+
+/* ---------- footer ---------- */
 document.getElementById('year').textContent = new Date().getFullYear();
 if (window.lucide) lucide.createIcons();

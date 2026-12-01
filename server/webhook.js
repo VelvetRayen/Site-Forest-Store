@@ -16,6 +16,13 @@ function clean(value, max) {
     .slice(0, max);
 }
 
+// Neutralise Discord markdown (bold, masked links, code, quotes...) in user-controlled text.
+function escapeMarkdown(value) {
+  return String(value == null ? '' : value)
+    .replace(/[\\*_~`|>#\[\]()<]/g, '\\$&')
+    .replace(/https?:\/\//gi, m => m.replace('://', ':\u200b//'));
+}
+
 function validateOrder(body) {
   if (!body || typeof body !== 'object') return { error: 'Invalid request body' };
 
@@ -87,11 +94,11 @@ function buildPayload(order, now) {
 
   const c = order.customer;
   const customerLines = [
-    c.name && '**Account:** ' + c.name,
-    c.discordUsername && '**Discord:** ' + c.discordUsername,
-    c.discordId && '**Discord ID:** ' + c.discordId,
-    c.email && '**Email:** ' + c.email,
-    c.phone && '**Phone:** ' + c.phone
+    c.name && '**Account:** ' + escapeMarkdown(c.name),
+    c.discordUsername && '**Discord:** ' + escapeMarkdown(c.discordUsername),
+    c.discordId && '**Discord ID:** ' + escapeMarkdown(c.discordId),
+    c.email && '**Email:** ' + escapeMarkdown(c.email),
+    c.phone && '**Phone:** ' + escapeMarkdown(c.phone)
   ].filter(Boolean);
 
   const fields = [
@@ -116,22 +123,54 @@ function buildPayload(order, now) {
   };
 }
 
-async function sendOrderNotification(order, webhookUrl, options) {
+function buildTicketPayload(ticket, now) {
+  const lines = [
+    '**From:** ' + escapeMarkdown(ticket.username || '—') + (ticket.discordId ? ' (' + escapeMarkdown(ticket.discordId) + ')' : ''),
+    ticket.email ? '**Email:** ' + escapeMarkdown(ticket.email) : ''
+  ].filter(Boolean).join('\n');
+  return {
+    allowed_mentions: { parse: [] },
+    embeds: [
+      {
+        title: '🎫 Support Ticket ' + escapeMarkdown(ticket.ticketId),
+        color: EMBED_COLOR,
+        fields: [
+          { name: '👤 Customer', value: fit(lines, 1024), inline: false },
+          { name: '📌 Subject', value: fit(escapeMarkdown(ticket.subject) || '—', 1024), inline: false },
+          { name: '💬 Message', value: fit(escapeMarkdown(ticket.message) || '—', 1024), inline: false }
+        ],
+        footer: { text: 'Forest Store • Support' },
+        timestamp: now().toISOString()
+      }
+    ]
+  };
+}
+
+async function postToWebhook(payload, webhookUrl, options) {
   const fetchImpl = (options && options.fetch) || fetch;
-  const now = (options && options.now) || (() => new Date());
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), SEND_TIMEOUT_MS);
   try {
     const res = await fetchImpl(webhookUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(buildPayload(order, now)),
+      body: JSON.stringify(payload),
       signal: controller.signal
     });
     if (!res.ok) throw new Error('Discord responded with status ' + res.status);
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function sendOrderNotification(order, webhookUrl, options) {
+  const now = (options && options.now) || (() => new Date());
+  await postToWebhook(buildPayload(order, now), webhookUrl, options);
+}
+
+async function sendTicketNotification(ticket, webhookUrl, options) {
+  const now = (options && options.now) || (() => new Date());
+  await postToWebhook(buildTicketPayload(ticket, now), webhookUrl, options);
 }
 
 function createOrderHandler(options) {
@@ -182,9 +221,12 @@ function createRateLimiter(options) {
 
 module.exports = {
   isValidWebhookUrl,
+  escapeMarkdown,
   validateOrder,
   buildPayload,
+  buildTicketPayload,
   sendOrderNotification,
+  sendTicketNotification,
   createOrderHandler,
   createRateLimiter
 };

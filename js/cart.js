@@ -1,7 +1,10 @@
 (function () {
   'use strict';
 
+  /* ---------- constants and state ---------- */
   var STORAGE_KEY = 'forest_cart_v1';
+  var SYNCED_KEY = 'forest_cart_synced_at';
+  var SYNC_EVERY_MS = 5 * 60 * 1000;
   var MAX_QTY = 99;
   var FALLBACK_IMAGE = 'assets/img/logo.png';
 
@@ -9,12 +12,14 @@
     en: {
       title: 'Your Cart', empty: 'Your cart is empty', browse: 'Browse the store', total: 'Total',
       checkout: 'Checkout', clear: 'Clear cart', remove: 'Remove', open: 'Open cart', close: 'Close cart',
-      inc: 'Increase quantity', dec: 'Decrease quantity', one: 'item', many: 'items'
+      inc: 'Increase quantity', dec: 'Decrease quantity', one: 'item', many: 'items',
+      removedTitle: 'Cart updated', removedBody: 'No longer available, removed from your cart:', repriced: 'Some prices changed, please review your cart.'
     },
     ar: {
       title: 'سلة التسوق', empty: 'سلتك فارغة', browse: 'تصفح المتجر', total: 'الإجمالي',
       checkout: 'إتمام الطلب', clear: 'تفريغ السلة', remove: 'إزالة', open: 'فتح السلة', close: 'إغلاق السلة',
-      inc: 'زيادة الكمية', dec: 'تقليل الكمية', one: 'منتج', many: 'منتجات'
+      inc: 'زيادة الكمية', dec: 'تقليل الكمية', one: 'منتج', many: 'منتجات',
+      removedTitle: 'تم تحديث السلة', removedBody: 'لم يعد متوفراً وتمت إزالته من سلتك:', repriced: 'تغيرت بعض الأسعار، يرجى مراجعة سلتك.'
     }
   };
 
@@ -36,6 +41,7 @@
     return (STRINGS[lang] || STRINGS.en)[key];
   }
 
+  /* ---------- prices ---------- */
   function parsePrice(label) {
     var text = String(label == null ? '' : label);
     var match = text.match(/\d+(?:[.,]\d+)?/);
@@ -51,6 +57,7 @@
     return currency ? text + ' ' + currency : text;
   }
 
+  /* ---------- storage ---------- */
   function load() {
     try {
       var data = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -98,6 +105,7 @@
     return keys.map(function (c) { return formatAmount(sums[c], c); }).join(' + ');
   }
 
+  /* ---------- cart actions ---------- */
   function add(product, variant) {
     if (!product || !product.id) return;
     var label = variant ? variant.price : product.price;
@@ -123,18 +131,42 @@
     bump();
   }
 
-  // Re-price the cart from the live catalog; drops items that no longer exist or are out of stock.
-  // Returns true when anything changed.
+  /* ---------- availability notice and catalog sync ---------- */
+  var toastEl = null;
+  var toastTimer = null;
+  function toast(title, body) {
+    if (!toastEl) {
+      toastEl = el('div', 'cart-toast');
+      toastEl.setAttribute('role', 'status');
+      toastEl.setAttribute('aria-live', 'polite');
+      document.body.appendChild(toastEl);
+    }
+    toastEl.replaceChildren(el('strong', 'cart-toast-title', title), el('span', 'cart-toast-body', body));
+    toastEl.classList.add('is-visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('is-visible'); }, 7000);
+  }
+
+  function needsPackSelection(product) {
+    return !(product.variants && product.variants.length) && /^\s*from\s/i.test(String(product.price || ''));
+  }
+
+  // Re-price the cart from the live catalog; drops items that no longer exist, are out of stock or
+  // can't be ordered, and tells the customer what happened. Returns true when anything changed.
   function sync(products) {
     if (!Array.isArray(products) || !products.length) return false;
+    try { localStorage.setItem(SYNCED_KEY, String(Date.now())); } catch (e) {}
     var changed = false;
+    var removed = [];
+    var repriced = false;
     items = items.filter(function (item) {
       var product = products.filter(function (p) { return p.id === item.id; })[0];
-      if (!product || !product.inStock) { changed = true; return false; }
+      var label = item.title + (item.variant ? ' (' + item.variant + ')' : '');
+      if (!product || !product.inStock || needsPackSelection(product)) { changed = true; removed.push(label); return false; }
       var variant = null;
       if (product.variants && product.variants.length) {
         variant = product.variants.filter(function (v) { return v.title === item.variant; })[0];
-        if (!variant) { changed = true; return false; }
+        if (!variant) { changed = true; removed.push(label); return false; }
       }
       var parsed = parsePrice(variant ? variant.price : product.price);
       if (parsed.amount !== item.amount || parsed.currency !== item.currency) {
@@ -142,11 +174,31 @@
         item.currency = parsed.currency;
         item.price = formatAmount(parsed.amount, parsed.currency);
         changed = true;
+        repriced = true;
       }
       return true;
     });
     if (changed) commit();
+    if (removed.length) toast(t('removedTitle'), t('removedBody') + ' ' + removed.join(', '));
+    else if (repriced) toast(t('removedTitle'), t('repriced'));
     return changed;
+  }
+
+  // Pages other than the store don't load the catalog themselves; refresh the cart from it
+  // (at most every 5 minutes) so stale items/prices are caught wherever the customer is.
+  function refreshFromCatalog() {
+    if (!items.length || document.getElementById('products-grid')) return;
+    var last = 0;
+    try { last = Number(localStorage.getItem(SYNCED_KEY)) || 0; } catch (e) {}
+    if (Date.now() - last < SYNC_EVERY_MS) return;
+    var base = ((window.FOREST_CONFIG && window.FOREST_CONFIG.apiBaseUrl) || '').replace(/\/+$/, '');
+    var controller = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, 8000) : null;
+    fetch(base + '/api/products', { signal: controller ? controller.signal : undefined })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (data) { if (Array.isArray(data)) sync(data); })
+      .catch(function () {})
+      .finally(function () { if (timer) clearTimeout(timer); });
   }
 
   function setQty(key, qty) {
@@ -167,6 +219,7 @@
     commit();
   }
 
+  /* ---------- drawer UI ---------- */
   function el(tag, className, text) {
     var node = document.createElement(tag);
     if (className) node.className = className;
@@ -235,7 +288,7 @@
       var empty = el('div', 'cart-empty');
       empty.appendChild(el('p', null, t('empty')));
       var link = el('a', 'cart-btn cart-btn-ghost', t('browse'));
-      link.href = 'store.html';
+      link.href = '/store';
       empty.appendChild(link);
       els.body.appendChild(empty);
     } else {
@@ -288,7 +341,7 @@
     if (!items.length) return;
     close();
     if (typeof api.onCheckout === 'function') api.onCheckout();
-    else location.href = 'store.html?checkout=1';
+    else location.href = '/store?checkout=1';
   }
 
   function trapFocus(e) {
@@ -306,6 +359,7 @@
     }
   }
 
+  /* ---------- header button ---------- */
   function createNavButton() {
     var btn = el('button', 'cart-nav-btn');
     btn.type = 'button';
@@ -400,11 +454,13 @@
     };
   }
 
+  /* ---------- init and public API ---------- */
   function init() {
     els = mountDrawer();
     els.navButtons = mountNav();
     els.badges = els.navButtons.map(function (b) { return b.querySelector('.cart-badge'); });
     render();
+    refreshFromCatalog();
   }
 
   var api = {
@@ -433,6 +489,13 @@
     items = load();
     render();
     listeners.forEach(function (fn) { fn(getItems()); });
+  });
+
+  // Back/forward navigation can restore a page from the browser cache with an outdated badge.
+  window.addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    items = load();
+    render();
   });
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

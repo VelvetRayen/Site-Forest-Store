@@ -1,0 +1,38 @@
+# Netlify: serve every page at its clean URL (/store) as well as the .html file (/store.html).
+# Keep these in sync with the page list in js/auth.js (PAGES).
+[[redirects]]
+  from = "/login"
+  to = "/login.html"
+  status = 200
+[[redirects]]
+  from = "/profile"
+  to = "/profile.html"
+  status = 200
+[[redirects]]
+  from = "/store"
+  to = "/store.html"
+  status = 200
+[[redirects]]
+  from = "/review"
+  to = "/review.html"
+  status = 200
+[[redirects]]
+  from = "/faq"
+  to = "/faq.html"
+  status = 200
+[[redirects]]
+  from = "/terms"
+  to = "/terms.html"
+  status = 200
+[[redirects]]
+  from = "/tax"
+  to = "/tax.html"
+  status = 200
+[[redirects]]
+  from = "/internet"
+  to = "/internet.html"
+  status = 200
+[[redirects]]
+  from = "/admin"
+  to = "/admin.html"
+  status = 200

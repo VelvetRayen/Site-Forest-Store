@@ -1,3 +1,4 @@
+/* ---------- background particles ---------- */
 const canvas = document.getElementById('particles-canvas');
 const ctx = canvas.getContext('2d');
 let particlesArray = [];
@@ -59,29 +60,8 @@ animateParticles();
 
 document.getElementById('year').textContent = new Date().getFullYear();
 
-let progress = 0;
-const fill = document.getElementById('load-bar-fill');
-const percentEl = document.getElementById('load-percent');
-const loadInterval = setInterval(() => {
-  progress = Math.min(progress + 4, 100);
-  fill.style.width = progress + '%';
-  percentEl.textContent = progress + '%';
-  if (progress >= 100) {
-    clearInterval(loadInterval);
-    setTimeout(() => {
-      const ls = document.getElementById('loading-screen');
-      ls.style.opacity = '0';
-      setTimeout(() => {
-        ls.style.display = 'none';
-        document.getElementById('site').style.display = 'block';
-        if (window.lucide) lucide.createIcons();
-        Auth.render();
-        initLanguage();
-      }, 400);
-    }, 200);
-  }
-}, 30);
 
+/* ---------- navbar and mobile menu ---------- */
 const navbar = document.getElementById('navbar');
 window.addEventListener('scroll', () => {
   if (window.scrollY > 50) navbar.classList.add('scrolled');
@@ -124,6 +104,8 @@ if (quickBtn && quickMenu) {
     }
   });
 }
+
+/* ---------- translations (English / Arabic) ---------- */
 const translations = {
   en: {
     "nav-home": "Home",
@@ -195,7 +177,8 @@ const translations = {
   }
 };
 
-let currentLang = localStorage.getItem('site_lang') || 'en';
+/* ---------- language ---------- */
+let currentLang = ['en', 'ar'].includes(localStorage.getItem('forest_lang')) ? localStorage.getItem('forest_lang') : (localStorage.getItem('site_lang') === 'ar' ? 'ar' : 'en');
 
 function initLanguage() {
   applyLanguage(currentLang);
@@ -203,7 +186,7 @@ function initLanguage() {
 
 function toggleLanguage() {
   currentLang = currentLang === 'en' ? 'ar' : 'en';
-  localStorage.setItem('site_lang', currentLang);
+  localStorage.setItem('forest_lang', currentLang);
   applyLanguage(currentLang);
 }
 
@@ -234,6 +217,7 @@ function applyLanguage(lang) {
   if (window.lucide) lucide.createIcons();
 }
 
+/* ---------- FAQ list ---------- */
 function renderFaqs(faqArray) {
   const faqList = document.getElementById('faq-list');
   if (!faqList) return;
@@ -263,3 +247,7 @@ function toggleFaq(i) {
   }
 }
 
+/* ---------- startup ---------- */
+if (window.lucide) lucide.createIcons();
+Auth.render();
+initLanguage();

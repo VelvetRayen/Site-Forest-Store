@@ -50,7 +50,6 @@ header { transition: all .3s ease; position: fixed; top: 0; left: 0; right: 0; z
 
 .brand-link { display: flex; align-items: center; gap: 12px; }
 
-.server-logo-slot { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: 900; color: #000; font-size: 20px; background: linear-gradient(135deg, var(--green-a), var(--green-c)); }
 
 .server-name { font-weight: 800; font-size: 22px; color: #ffffff; }
 

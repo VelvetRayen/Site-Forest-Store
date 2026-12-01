@@ -1,3 +1,4 @@
+/* ---------- toast ---------- */
 function showToast(message, iconName = 'check-circle') {
   const container = document.getElementById('toast-container');
   const toast = document.createElement('div');
@@ -12,6 +13,7 @@ function showToast(message, iconName = 'check-circle') {
   }, 3000);
 }
 
+/* ---------- language ---------- */
 let currentLang = localStorage.getItem('forest_lang') || 'en';
 
 function applyLanguage(lang) {
@@ -48,6 +50,7 @@ function toggleLanguage() {
 
 applyLanguage(currentLang);
 
+/* ---------- background particles ---------- */
 const canvas = document.getElementById('particles-canvas');
 const ctx = canvas.getContext('2d');
 let particlesArray = [];
@@ -106,8 +109,10 @@ function animateParticles() {
 }
 animateParticles();
 
+/* ---------- footer year ---------- */
 document.getElementById('year').textContent = new Date().getFullYear();
 
+/* ---------- mobile menu and quick-access menu ---------- */
 const menuBtn = document.getElementById('menu-btn');
 const mobileMenu = document.getElementById('mobile-menu');
 let menuOpen = false;

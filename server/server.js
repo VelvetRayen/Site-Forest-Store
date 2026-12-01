@@ -4,8 +4,8 @@ const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
 const jwt = require('jsonwebtoken');
-const { sendOrderNotification, isValidWebhookUrl, createRateLimiter } = require('./webhook');
-const { computeOrder, isValidPriceLabel } = require('./pricing');
+const { sendOrderNotification, sendTicketNotification, isValidWebhookUrl, createRateLimiter } = require('./webhook');
+const { computeOrder, isValidPriceLabel, startingPrice, withStartingPrice, validateProduct, prepareProduct } = require('./pricing');
 const CATALOG = require('./catalog.json');
 const DEFAULT_REVIEWS = require('./default-reviews.json');
 
@@ -21,9 +21,18 @@ app.use((req, res, next) => {
 // Browsers send the Origin without a trailing slash, so strip it from the configured values.
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map(o => o.trim().replace(/\/+$/, '')).filter(Boolean);
 // Behind Render's proxy every request would otherwise share one IP and one rate-limit bucket.
-if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY));
+if (/^\d+$/.test(process.env.TRUST_PROXY || '')) app.set('trust proxy', Number(process.env.TRUST_PROXY));
+else if (process.env.TRUST_PROXY === 'true') app.set('trust proxy', 1);
 else if (process.env.RENDER) app.set('trust proxy', 1);
-app.use(cors(ALLOWED_ORIGINS.length ? { origin: ALLOWED_ORIGINS } : undefined));
+// Fail closed: with no ALLOWED_ORIGINS in production, cross-origin browser requests are refused.
+const IS_PROD = process.env.NODE_ENV === 'production' || !!process.env.RENDER;
+let corsOptions;
+if (ALLOWED_ORIGINS.length) corsOptions = { origin: ALLOWED_ORIGINS };
+else if (IS_PROD) {
+  console.error('ALLOWED_ORIGINS is empty in production: every cross-origin request will be blocked. Set it to your site URL.');
+  corsOptions = { origin: false };
+} else corsOptions = undefined; // local development: allow any origin
+app.use(cors(corsOptions));
 
 const { MONGODB_URI, ADMIN_API_KEY, ADMIN_PASSWORD, JWT_SECRET, DISCORD_CLIENT_ID, DISCORD_WEBHOOK_URL } = process.env;
 const PORT = process.env.PORT || 5000;
@@ -44,7 +53,7 @@ mongoose.connect(MONGODB_URI).then(seedIfEmpty).catch(err => console.error('Mong
 const Product = mongoose.model('Product', new mongoose.Schema({
   id: { type: String, unique: true, required: true },
   title: String, category: String, subCategory: String, price: String, badge: String,
-  inStock: Boolean, image: String, icon: String, desc: String, features: [String],
+  inStock: Boolean, visible: { type: Boolean, default: true }, image: String, icon: String, desc: String, features: [String],
   variants: [{ title: String, price: String, originalPrice: String }]
 }));
 
@@ -55,8 +64,9 @@ const User = mongoose.model('User', new mongoose.Schema({
   isBlocked: { type: Boolean, default: false }
 }));
 
-const Order = mongoose.model('Order', new mongoose.Schema({
+const orderSchema = new mongoose.Schema({
   orderId: { type: String, unique: true, required: true },
+  idempotencyKey: String,
   userId: { type: String, index: true, required: true },
   customerName: String, discordUsername: String, discordId: String, email: String, phone: String,
   items: [{ productId: String, title: String, variant: String, qty: Number, price: String, lineTotal: String }],
@@ -64,12 +74,30 @@ const Order = mongoose.model('Order', new mongoose.Schema({
   payment: String,
   status: { type: String, enum: ORDER_STATUSES, default: 'Pending' },
   notified: { type: Boolean, default: false },
+  notifying: { type: Boolean, default: false },
+  notifyingAt: Date,
+  notifyAttempts: { type: Number, default: 0 },
+  createdAt: { type: Date, default: Date.now }
+});
+// A retried checkout (same key) can never create a second order for the same customer.
+orderSchema.index({ userId: 1, idempotencyKey: 1 }, { unique: true, partialFilterExpression: { idempotencyKey: { $type: 'string' } } });
+const Order = mongoose.model('Order', orderSchema);
+
+const Ticket = mongoose.model('Ticket', new mongoose.Schema({
+  ticketId: { type: String, unique: true, required: true },
+  userId: { type: String, index: true, required: true },
+  username: String, discordId: String, email: String,
+  subject: String, message: String,
+  status: { type: String, enum: ['Open', 'Closed'], default: 'Open' },
+  notified: { type: Boolean, default: false },
+  notifying: { type: Boolean, default: false },
+  notifyingAt: Date,
   notifyAttempts: { type: Number, default: 0 },
   createdAt: { type: Date, default: Date.now }
 }));
 
 const reviewSchema = new mongoose.Schema({
-  userId: String, name: String, role: { type: String, default: 'Client' }, product: String,
+  userId: String, name: String, role: { type: String, default: 'Client' }, product: String, productId: String,
   text: String, rating: Number, dateLabel: String, createdAt: { type: Date, default: Date.now }
 });
 // One review per customer per product (imported default reviews have no userId and are exempt).
@@ -80,6 +108,8 @@ const Meta = mongoose.model('Meta', new mongoose.Schema({ key: { type: String, u
 
 async function seedIfEmpty() {
   if (!(await Product.countDocuments())) {
+    const problem = CATALOG.map(validateProduct).find(Boolean);
+    if (problem) { console.error('catalog.json is invalid, not seeding: ' + problem); return; }
     await Product.insertMany(CATALOG);
     console.log('Catalog seeded (' + CATALOG.length + ' products).');
   }
@@ -103,6 +133,20 @@ const wrap = fn => (req, res) => fn(req, res).catch(err => {
 function clean(value, max) {
   return String(value == null ? '' : value).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 }
+
+// Like clean() but keeps paragraph breaks (used for ticket messages).
+function cleanMultiline(value, max) {
+  return String(value == null ? '' : value)
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/ ?\n ?/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+    .slice(0, max);
+}
+
+const norm = v => String(v == null ? '' : v).trim().toLowerCase();
 
 function safeCompare(a, b) {
   const bufA = Buffer.from(String(a));
@@ -128,7 +172,7 @@ function requireAdminAuth(req, res, next) {
   const token = bearer(req);
   if (!token) return res.status(401).json({ error: 'Unauthorized: missing admin session token' });
   try {
-    const payload = jwt.verify(token, JWT_SECRET);
+    const payload = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
     if (payload.role !== 'admin') throw new Error('not admin');
     req.admin = payload;
     next();
@@ -141,7 +185,7 @@ async function requireUser(req, res, next) {
   const token = bearer(req);
   if (!token) return res.status(401).json({ error: 'Please log in first' });
   try {
-    const payload = jwt.verify(token, JWT_SECRET);
+    const payload = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
     if (payload.role !== 'user' || !payload.sub) throw new Error('not user');
     const user = await User.findOne({ discordId: payload.sub });
     if (!user) return res.status(401).json({ error: 'Session invalid, please log in again' });
@@ -177,18 +221,37 @@ function orderForWebhook(o) {
   };
 }
 
-async function notifyOrder(order) {
+// Atomically "claims" a document before sending, so the retry job, the checkout and the admin
+// Resend button can never ping Discord twice for the same order/ticket. A stale claim (crashed
+// sender) expires after NOTIFY_LOCK_MS.
+const NOTIFY_LOCK_MS = 60 * 1000;
+async function claimAndSend(Model, doc, send) {
   if (!isValidWebhookUrl(DISCORD_WEBHOOK_URL)) return false;
-  order.notifyAttempts += 1;
+  const now = new Date();
+  const claimed = await Model.findOneAndUpdate(
+    {
+      _id: doc._id, notified: false,
+      $or: [{ notifying: false }, { notifying: { $exists: false } }, { notifyingAt: { $lt: new Date(now.getTime() - NOTIFY_LOCK_MS) } }]
+    },
+    { $set: { notifying: true, notifyingAt: now }, $inc: { notifyAttempts: 1 } },
+    { new: true }
+  );
+  if (!claimed) return false;
   try {
-    await sendOrderNotification(orderForWebhook(order), DISCORD_WEBHOOK_URL);
-    order.notified = true;
+    await send(claimed);
+    await Model.updateOne({ _id: claimed._id }, { $set: { notified: true, notifying: false } });
+    return true;
   } catch (err) {
-    console.error('Order notification failed for ' + order.orderId + ':', err.message);
+    console.error('Discord notification failed for ' + (claimed.orderId || claimed.ticketId) + ':', err.message);
+    await Model.updateOne({ _id: claimed._id }, { $set: { notifying: false } });
+    return false;
   }
-  await order.save();
-  return order.notified;
 }
+
+const notifyOrder = order => claimAndSend(Order, order, o => sendOrderNotification(orderForWebhook(o), DISCORD_WEBHOOK_URL));
+const notifyTicket = ticket => claimAndSend(Ticket, ticket, t => sendTicketNotification({
+  ticketId: t.ticketId, username: t.username, discordId: t.discordId, email: t.email, subject: t.subject, message: t.message
+}, DISCORD_WEBHOOK_URL));
 
 function publicOrder(o) {
   return {
@@ -225,7 +288,7 @@ app.post('/api/auth/discord', authLimiter, wrap(async (req, res) => {
     console.warn('[auth] blocked user tried to log in: ' + user.discordId);
     return res.status(403).json({ error: 'This account is blocked' });
   }
-  const token = jwt.sign({ role: 'user', sub: user.discordId }, JWT_SECRET, { expiresIn: '7d' });
+  const token = jwt.sign({ role: 'user', sub: user.discordId }, JWT_SECRET, { algorithm: 'HS256', expiresIn: '7d' });
   res.json({
     token,
     user: {
@@ -256,7 +319,7 @@ app.post('/api/admin/login', (req, res) => {
   if (!ok) return res.status(401).json({ error: 'Incorrect password' });
 
   loginAttempts.delete(ip);
-  res.json({ token: jwt.sign({ role: 'admin' }, JWT_SECRET, { expiresIn: '12h' }), expiresIn: '12h' });
+  res.json({ token: jwt.sign({ role: 'admin' }, JWT_SECRET, { algorithm: 'HS256', expiresIn: '12h' }), expiresIn: '12h' });
 });
 
 app.get('/api/admin/verify', requireAdminAuth, (req, res) => res.json({ ok: true }));
@@ -269,14 +332,58 @@ app.get('/api/health', (req, res) => {
 /* ---------- catalog ---------- */
 app.get('/api/products', wrap(async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  res.json(await Product.find({}, { _id: 0, __v: 0 }).lean());
+  res.json((await Product.find({ visible: { $ne: false } }, { _id: 0, __v: 0 }).lean()).map(withStartingPrice));
 }));
 
 // Resets the catalog to server/catalog.json (this overwrites price/stock edits made in the dashboard).
 app.post('/api/products/seed', requireApiKey, wrap(async (req, res) => {
+  const list = Array.isArray(req.body) && req.body.length ? req.body : CATALOG;
+  const problem = list.map(validateProduct).find(Boolean);
+  if (problem) return res.status(400).json({ error: 'Catalog not changed. ' + problem });
   await Product.deleteMany({});
-  const products = await Product.insertMany(Array.isArray(req.body) && req.body.length ? req.body : CATALOG);
+  const products = await Product.insertMany(list);
   res.json({ message: 'Products Added Successfully!', count: products.length });
+}));
+
+const productJson = doc => {
+  const plain = doc.toObject ? doc.toObject({ versionKey: false }) : Object.assign({}, doc);
+  delete plain._id;
+  return withStartingPrice(Object.assign({ visible: true }, plain));
+};
+
+// Every product, hidden ones included (the public list only returns visible products).
+app.get('/api/admin/products', requireAdminAuth, wrap(async (req, res) => {
+  const products = await Product.find({}, { _id: 0, __v: 0 }).sort({ _id: 1 }).lean();
+  res.json(products.map(productJson));
+}));
+
+app.post('/api/admin/products', requireAdminAuth, wrap(async (req, res) => {
+  const { product, error } = prepareProduct(req.body);
+  if (error) return res.status(400).json({ error });
+  try {
+    await Product.create(product);
+  } catch (err) {
+    if (err && err.code === 11000) return res.status(409).json({ error: 'A product with this id already exists' });
+    throw err;
+  }
+  res.status(201).json(productJson(product));
+}));
+
+// Full replace of the editable fields (the id never changes).
+app.put('/api/admin/products/:id', requireAdminAuth, wrap(async (req, res) => {
+  const existing = await Product.findOne({ id: req.params.id });
+  if (!existing) return res.status(404).json({ error: 'Product not found' });
+  const { product, error } = prepareProduct(req.body, req.params.id);
+  if (error) return res.status(400).json({ error });
+  existing.set(product);
+  await existing.save();
+  res.json(productJson(existing));
+}));
+
+app.delete('/api/admin/products/:id', requireAdminAuth, wrap(async (req, res) => {
+  const result = await Product.deleteOne({ id: req.params.id });
+  if (!result.deletedCount) return res.status(404).json({ error: 'Product not found' });
+  res.json({ ok: true });
 }));
 
 app.patch('/api/admin/products/:id', requireAdminAuth, wrap(async (req, res) => {
@@ -284,6 +391,10 @@ app.patch('/api/admin/products/:id', requireAdminAuth, wrap(async (req, res) => 
   if (!product) return res.status(404).json({ error: 'Product not found' });
   const body = req.body || {};
 
+  const hasVariants = product.variants && product.variants.length > 0;
+  if (body.price !== undefined && hasVariants) {
+    return res.status(400).json({ error: 'This product\'s price is derived from its variants. Edit the variant prices instead.' });
+  }
   if (body.price !== undefined) {
     if (!isValidPriceLabel(body.price)) return res.status(400).json({ error: 'Invalid price. Use formats like $15.00 or 16 TND' });
     product.price = body.price.trim();
@@ -291,6 +402,10 @@ app.patch('/api/admin/products/:id', requireAdminAuth, wrap(async (req, res) => 
   if (body.inStock !== undefined) {
     if (typeof body.inStock !== 'boolean') return res.status(400).json({ error: 'inStock must be true or false' });
     product.inStock = body.inStock;
+  }
+  if (body.visible !== undefined) {
+    if (typeof body.visible !== 'boolean') return res.status(400).json({ error: 'visible must be true or false' });
+    product.visible = body.visible;
   }
   if (body.variants !== undefined) {
     if (!Array.isArray(body.variants)) return res.status(400).json({ error: 'variants must be an array' });
@@ -305,33 +420,56 @@ app.patch('/api/admin/products/:id', requireAdminAuth, wrap(async (req, res) => 
       }
     }
   }
+  if (hasVariants) product.price = startingPrice(product.variants.map(v => ({ price: v.price }))) || product.price;
   await product.save();
-  res.json(product.toObject({ versionKey: false, transform: (doc, ret) => { delete ret._id; return ret; } }));
+  res.json(productJson(product));
 }));
 
 /* ---------- orders ---------- */
 const orderLimiter = createRateLimiter({ windowMs: 10 * 60 * 1000, max: 20 });
 
+const IDEMPOTENCY_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const PHONE_PATTERN = /^\+?[0-9][0-9 .-]{6,18}$/;
+
 app.post('/api/orders', orderLimiter, requireUser, wrap(async (req, res) => {
   const body = req.body || {};
+
+  // Retried/duplicated submissions (e.g. after a Render cold start) return the original order.
+  const key = body.idempotencyKey;
+  if (key !== undefined && (typeof key !== 'string' || !IDEMPOTENCY_PATTERN.test(key))) {
+    return res.status(400).json({ error: 'Invalid idempotencyKey' });
+  }
+  if (key) {
+    const existing = await Order.findOne({ userId: req.user.discordId, idempotencyKey: key });
+    if (existing) return res.status(200).json({ ok: true, duplicate: true, order: publicOrder(existing) });
+  }
+
   if (!PAYMENTS.includes(body.payment)) return res.status(400).json({ error: 'Invalid payment method' });
 
-  const catalog = await Product.find().lean();
+  const catalog = await Product.find({ visible: { $ne: false } }).lean();
   const computed = computeOrder(Array.isArray(body.items) ? body.items.map(i => ({ id: i && i.id, variant: i && i.variant, qty: i && i.qty })) : null, catalog);
   if (computed.error) return res.status(400).json({ error: computed.error });
 
   const c = body.customer && typeof body.customer === 'object' ? body.customer : {};
+  const email = clean(c.email, 120);
+  const phone = clean(c.phone, 40);
+  if (!EMAIL_PATTERN.test(email)) return res.status(400).json({ error: 'Please enter a valid email address' });
+  if (!PHONE_PATTERN.test(phone)) return res.status(400).json({ error: 'Please enter a valid phone number' });
+
+  // Identity comes from the verified session, never from the request body.
   const fields = {
     userId: req.user.discordId,
     customerName: req.user.globalName || req.user.username,
-    discordUsername: clean(c.discordUsername, 100),
-    discordId: clean(c.discordId, 40),
-    email: clean(c.email, 120),
-    phone: clean(c.phone, 40),
+    discordUsername: req.user.username,
+    discordId: req.user.discordId,
+    email,
+    phone,
     items: computed.items,
     total: computed.total,
     payment: body.payment
   };
+  if (key) fields.idempotencyKey = key;
 
   let order = null;
   for (let attempt = 0; attempt < 5 && !order; attempt++) {
@@ -339,12 +477,17 @@ app.post('/api/orders', orderLimiter, requireUser, wrap(async (req, res) => {
       order = await Order.create(Object.assign({ orderId: '#ORD-' + crypto.randomInt(100000, 1000000) }, fields));
     } catch (err) {
       if (!(err && err.code === 11000)) throw err;
+      if (key) { // lost a race with an identical request: return the winner
+        const winner = await Order.findOne({ userId: req.user.discordId, idempotencyKey: key });
+        if (winner) return res.status(200).json({ ok: true, duplicate: true, order: publicOrder(winner) });
+      }
     }
   }
   if (!order) return res.status(500).json({ error: 'Could not generate an order id, please try again' });
 
-  await notifyOrder(order);
+  // Answer the customer first; Discord is notified in the background (and retried if it fails).
   res.status(201).json({ ok: true, order: publicOrder(order) });
+  notifyOrder(order).catch(err => console.error('notify error:', err.message));
 }));
 
 app.get('/api/orders/mine', requireUser, wrap(async (req, res) => {
@@ -352,11 +495,13 @@ app.get('/api/orders/mine', requireUser, wrap(async (req, res) => {
   res.json(orders.map(publicOrder));
 }));
 
-// Re-send Discord notifications that failed (every 2 minutes, up to 10 attempts per order).
+// Re-send Discord notifications that failed (every 2 minutes, up to 10 attempts each).
 setInterval(async () => {
   try {
-    const pending = await Order.find({ notified: false, notifyAttempts: { $lt: MAX_NOTIFY_ATTEMPTS } }).limit(20);
-    for (const order of pending) await notifyOrder(order);
+    for (const [Model, send] of [[Order, notifyOrder], [Ticket, notifyTicket]]) {
+      const pending = await Model.find({ notified: false, notifyAttempts: { $lt: MAX_NOTIFY_ATTEMPTS } }).limit(20);
+      for (const doc of pending) await send(doc);
+    }
   } catch (err) { /* DB not ready yet */ }
 }, 2 * 60 * 1000).unref();
 
@@ -377,26 +522,47 @@ app.post('/api/admin/orders/:orderId/resend', requireAdminAuth, wrap(async (req,
   const order = await Order.findOne({ orderId: req.params.orderId });
   if (!order) return res.status(404).json({ error: 'Order not found' });
   const ok = await notifyOrder(order);
-  res.json({ ok, notified: order.notified });
+  const fresh = await Order.findById(order._id).lean();
+  res.json({ ok, notified: !!(fresh && fresh.notified) });
 }));
 
 /* ---------- reviews ---------- */
 app.get('/api/reviews', wrap(async (req, res) => {
   const reviews = await Review.find().sort({ createdAt: -1 }).limit(200).lean();
-  res.json(reviews.map(r => ({ id: String(r._id), name: r.name, role: r.role, product: r.product, text: r.text, rating: r.rating, date: r.createdAt })));
+  // "Verified Buyer" only when the author has a Completed order containing that product.
+  const userIds = [...new Set(reviews.map(r => r.userId).filter(Boolean))];
+  const done = userIds.length
+    ? await Order.find({ userId: { $in: userIds }, status: 'Completed' }, { userId: 1, 'items.productId': 1, 'items.title': 1 }).lean()
+    : [];
+  const bought = new Map();
+  done.forEach(o => {
+    const set = bought.get(o.userId) || new Set();
+    o.items.forEach(i => { set.add('id:' + i.productId); set.add('title:' + norm(i.title)); });
+    bought.set(o.userId, set);
+  });
+  res.json(reviews.map(r => {
+    const set = r.userId && bought.get(r.userId);
+    const verified = !!(set && ((r.productId && set.has('id:' + r.productId)) || set.has('title:' + norm(r.product))));
+    return { id: String(r._id), name: r.name, role: r.role, product: r.product, text: r.text, rating: r.rating, date: r.createdAt, verified };
+  }));
 }));
 
 app.post('/api/reviews', createRateLimiter({ windowMs: 10 * 60 * 1000, max: 10 }), requireUser, wrap(async (req, res) => {
   const body = req.body || {};
-  const product = clean(body.product, 100);
+  const requested = clean(body.product, 100);
   const text = clean(body.text, 500);
   const rating = Number(body.rating);
-  if (!product || text.length < 5 || !Number.isInteger(rating) || rating < 1 || rating > 5) {
+  if (!requested || text.length < 5 || !Number.isInteger(rating) || rating < 1 || rating > 5) {
     return res.status(400).json({ error: 'Please choose a product, a rating and write a short review' });
   }
+  // Only real catalog products can be reviewed (this also stops "unlimited reviews" via made-up names).
+  const catalog = await Product.find({}, { id: 1, title: 1 }).lean();
+  const match = catalog.find(p => norm(p.title) === norm(requested));
+  if (!match) return res.status(400).json({ error: 'Please choose a product from the list' });
   try {
     const review = await Review.create({
-      userId: req.user.discordId, name: req.user.globalName || req.user.username, role: 'Client', product, text, rating
+      userId: req.user.discordId, name: req.user.globalName || req.user.username, role: 'Client',
+      product: match.title, productId: match.id, text, rating
     });
     res.status(201).json({ ok: true, id: String(review._id) });
   } catch (err) {
@@ -411,6 +577,51 @@ app.delete('/api/admin/reviews/:id', requireAdminAuth, wrap(async (req, res) => 
   res.json({ ok: true });
 }));
 
+/* ---------- support tickets ---------- */
+const ticketLimiter = createRateLimiter({ windowMs: 10 * 60 * 1000, max: 5 });
+
+app.post('/api/tickets', ticketLimiter, requireUser, wrap(async (req, res) => {
+  const body = req.body || {};
+  const subject = clean(body.subject, 100);
+  const message = cleanMultiline(body.message, 1000);
+  const email = clean(body.email, 120);
+  if (subject.length < 3 || message.length < 10) {
+    return res.status(400).json({ error: 'Please add a subject (3+ characters) and a message (10+ characters)' });
+  }
+  if (email && !EMAIL_PATTERN.test(email)) return res.status(400).json({ error: 'Please enter a valid email address' });
+
+  let ticket = null;
+  for (let attempt = 0; attempt < 5 && !ticket; attempt++) {
+    try {
+      ticket = await Ticket.create({
+        ticketId: 'TCK-' + crypto.randomInt(100000, 1000000), userId: req.user.discordId,
+        username: req.user.username, discordId: req.user.discordId, email, subject, message
+      });
+    } catch (err) {
+      if (!(err && err.code === 11000)) throw err;
+    }
+  }
+  if (!ticket) return res.status(500).json({ error: 'Could not create the ticket, please try again' });
+  res.status(201).json({ ok: true, ticket: { ticketId: ticket.ticketId, status: ticket.status, date: ticket.createdAt } });
+  notifyTicket(ticket).catch(err => console.error('notify error:', err.message));
+}));
+
+app.get('/api/admin/tickets', requireAdminAuth, wrap(async (req, res) => {
+  const tickets = await Ticket.find().sort({ createdAt: -1 }).limit(200).lean();
+  res.json(tickets.map(t => ({
+    ticketId: t.ticketId, username: t.username, discordId: t.discordId, email: t.email, subject: t.subject,
+    message: t.message, status: t.status, date: t.createdAt, notified: t.notified
+  })));
+}));
+
+app.patch('/api/admin/tickets/:ticketId', requireAdminAuth, wrap(async (req, res) => {
+  const status = req.body && req.body.status;
+  if (!['Open', 'Closed'].includes(status)) return res.status(400).json({ error: 'Invalid status' });
+  const ticket = await Ticket.findOneAndUpdate({ ticketId: req.params.ticketId }, { status }, { new: true });
+  if (!ticket) return res.status(404).json({ error: 'Ticket not found' });
+  res.json({ ticketId: ticket.ticketId, status: ticket.status });
+}));
+
 /* ---------- users ---------- */
 app.get('/api/admin/users', requireAdminAuth, wrap(async (req, res) => {
   res.json(await User.find().sort({ lastLogin: -1 }).limit(500));
@@ -423,7 +634,7 @@ app.post('/api/admin/users/block', requireAdminAuth, wrap(async (req, res) => {
   res.json({ success: true });
 }));
 
-console.log('[config] allowed origins: ' + (ALLOWED_ORIGINS.length ? ALLOWED_ORIGINS.join(', ') : 'ANY (ALLOWED_ORIGINS is empty)') +
+console.log('[config] allowed origins: ' + (ALLOWED_ORIGINS.length ? ALLOWED_ORIGINS.join(', ') : (IS_PROD ? 'NONE (blocked: ALLOWED_ORIGINS is empty)' : 'ANY (dev, ALLOWED_ORIGINS is empty)')) +
   ' | discord client id ends with ...' + DISCORD_CLIENT_ID.slice(-4) +
   ' | webhook ' + (isValidWebhookUrl(DISCORD_WEBHOOK_URL) ? 'set' : 'NOT set') +
   ' | trust proxy ' + app.get('trust proxy'));
@@ -431,5 +642,15 @@ console.log('[config] allowed origins: ' + (ALLOWED_ORIGINS.length ? ALLOWED_ORI
 if (!isValidWebhookUrl(DISCORD_WEBHOOK_URL)) {
   console.warn('DISCORD_WEBHOOK_URL is missing or invalid: orders are saved but Discord notifications are skipped.');
 }
+
+// Unknown routes and unexpected errors always answer with JSON (never an HTML page or a stack trace).
+app.use((req, res) => res.status(404).json({ error: 'Not found' }));
+app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
+  if (res.headersSent) return next(err);
+  if (err && err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid JSON body' });
+  if (err && err.type === 'entity.too.large') return res.status(413).json({ error: 'Request body too large' });
+  console.error(req.method + ' ' + req.path + ' failed:', err && err.message);
+  res.status(500).json({ error: 'Server error' });
+});
 
 app.listen(PORT, () => console.log('Server running on port ' + PORT));

@@ -1,3 +1,4 @@
+/* ---------- translations (English / Arabic) ---------- */
 const translations = {
   en: {
     navHome: "Home",
@@ -9,7 +10,7 @@ const translations = {
     heroBadge: "The Premier Discord Marketplace in the MENA Region",
     heroDesc: "The Best Choose To You",
     joinDiscord: "Join Discord",
-    buyNow: "Buy Now",
+    buyNow: "Add to Panel",
     feat1Title: "Instant Delivery",
     feat1Desc: "Get your codes within seconds",
     feat2Title: "Secure Payments",
@@ -97,7 +98,7 @@ const translations = {
     heroBadge: "المتجر الأول لبوتات ديسكورد والخدمات الرقمية في الوطن العربي",
     heroDesc: "الخيار الأفضل والأنسب لك دائماً",
     joinDiscord: "دخول سيرفر ديسكورد",
-    buyNow: "اشترِ الآن",
+    buyNow: "أضف إلى اللوحة",
     feat1Title: "تسليم فوري",
     feat1Desc: "احصل على طلبك خلال ثوانٍ معدودة",
     feat2Title: "دفع آمن 100%",
@@ -177,11 +178,16 @@ const translations = {
   }
 };
 
-let currentLang = localStorage.getItem('app_lang') || 'en';
+/* ---------- language state ---------- */
+// One language key for the whole site (migrates the older per-page keys).
+let currentLang = ['en', 'ar'].find(l => l === localStorage.getItem('forest_lang')) ||
+  ['en', 'ar'].find(l => l === localStorage.getItem('site_lang')) ||
+  ['en', 'ar'].find(l => l === localStorage.getItem('app_lang')) || 'en';
 
+/* ---------- apply language ---------- */
 function setLanguage(lang) {
   currentLang = lang;
-  localStorage.setItem('app_lang', lang);
+  localStorage.setItem('forest_lang', lang);
 
   const isAr = lang === 'ar';
   document.documentElement.lang = lang;
@@ -212,7 +218,7 @@ function setLanguage(lang) {
       <div class="card-hover" style="background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.06); border-radius:16px; padding:24px;">
         <div class="icon-box" style="margin-bottom:16px;"><i data-lucide="${f.icon}" style="width:24px;height:24px;"></i></div>
         <h3 style="color:#fff; font-weight:700; font-size:18px; margin:0 0 8px;">${f.title}</h3>
-        <p style="color:#6b7280; font-size:14px; line-height:1.7; margin:0;">${f.desc}</p>
+        <p style="color:#8b93a1; font-size:14px; line-height:1.7; margin:0;">${f.desc}</p>
       </div>
     `).join('');
   }
@@ -254,6 +260,7 @@ function setLanguage(lang) {
   if (window.lucide) lucide.createIcons();
 }
 
+/* ---------- language toggle buttons ---------- */
 document.getElementById('lang-toggle-btn').addEventListener('click', () => {
   setLanguage(currentLang === 'en' ? 'ar' : 'en');
 });

@@ -125,3 +125,10 @@ test('rate limiter blocks after the limit', () => {
   }
   assert.deepEqual(results, ['ok', 'ok', 429]);
 });
+
+test('markdown and links in user fields are neutralised', () => {
+  const { escapeMarkdown, buildPayload } = require('./webhook');
+  assert.equal(escapeMarkdown('[click](http://evil.test)'), '\\[click\\]\\(http:\u200b//evil.test\\)');
+  const p = buildPayload({ orderId: '#ORD-123456', items: [{ title: 'A', qty: 1, price: '$1.00', lineTotal: '$1.00' }], total: '$1.00', payment: 'D17', date: 'x', customer: { name: '**admin**', discordUsername: '', discordId: '', email: '', phone: '' } }, () => new Date(0));
+  assert.ok(p.embeds[0].fields[0].value.includes('\\*\\*admin\\*\\*'));
+});

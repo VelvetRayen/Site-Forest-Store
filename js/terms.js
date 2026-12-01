@@ -1,3 +1,4 @@
+/* ---------- language ---------- */
 let currentLang = localStorage.getItem('forest_lang') || 'en';
 
 function applyLanguage(lang) {
@@ -38,6 +39,7 @@ function toggleLanguage() {
 
 applyLanguage(currentLang);
 
+/* ---------- background particles ---------- */
 const canvas = document.getElementById('particles-canvas');
 const ctx = canvas.getContext('2d');
 let particlesArray = [];
@@ -96,9 +98,11 @@ function animateParticles() {
 }
 animateParticles();
 
+/* ---------- footer year ---------- */
 const yearEl = document.getElementById('year');
 if(yearEl) yearEl.textContent = new Date().getFullYear();
 
+/* ---------- mobile menu and quick-access menu ---------- */
 const menuBtn = document.getElementById('menu-btn');
 const mobileMenu = document.getElementById('mobile-menu');
 let menuOpen = false;

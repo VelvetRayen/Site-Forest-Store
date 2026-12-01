@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ar" dir="ltr">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Forest Service - </title>
+  <title>Forest Store - Digital Marketplace &amp; Bots</title>
   <meta name="description" content="Your ultimate destination for Accounts, Discord , and premium digital services at the best prices in the Arab world.">
 
   <meta property="og:title" content="Forest Store - Digital Marketplace & Bots">
@@ -18,6 +18,7 @@
 
 <link rel="stylesheet" href="css/index.css">
 <link rel="stylesheet" href="css/cart.css">
+<link rel="stylesheet" href="css/brand.css">
 <script src="js/config.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/cart.js"></script>
@@ -28,35 +29,22 @@
 
 <canvas id="particles-canvas"></canvas>
 
-<div id="loading-screen">
-  <div style="position:relative; margin-bottom:32px;">
-    <div class="load-ring spin-slow"></div>
-    <div style="width:96px; height:96px; display:flex; align-items:center; justify-content:center; position:relative; z-index:10;">
-      <div class="server-logo-slot" style="width:64px; height:64px; border-radius:9999px; overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:32px; font-weight:900; box-shadow: 0 0 25px var(--green-glow);"></div>
-    </div>
-  </div>
-  <h1 class="server-name" style="font-size:26px; font-weight:900; color:#fff; margin:0 0 4px; letter-spacing:.1em; text-shadow: 0 0 12px var(--green-a);">Forest Store</h1>
-  <p data-i18n="heroSub" style="color:var(--green-a); font-size:14px; margin:0 0 32px; filter: drop-shadow(0 0 5px var(--green-a));">Digital Solutions & Services</p>
-  <div class="load-bar-track"><div class="load-bar-fill" id="load-bar-fill"></div></div>
-  <p style="color:rgba(0,255,82,.9); font-size:13px; margin-top:12px; font-family:monospace; font-weight: bold;" id="load-percent">0%</p>
-</div>
-
 <div id="site">
 
   <header id="navbar">
 
   <div class="nav-container">
     <a href="#hero" class="brand-link">
-      <div class="server-logo-slot">F</div>
+      <div class="server-logo-slot"><img src="assets/img/logo.png" alt="" width="42" height="42" decoding="async"></div>
       <span class="server-name">Forest Store</span>
     </a>
 
     <nav class="nav-links-wrapper desktop-only">
-      <a href="index.html" class="nav-link active" data-i18n="navHome">Home</a>
-      <a href="terms.html" class="nav-link" data-i18n="navRules">Rules</a>
-      <a href="store.html" class="nav-link" data-i18n="navStore">Store</a>
-      <a href="review.html" class="nav-link" data-i18n="navReviews">Reviews</a>
-      <a href="faq.html" class="nav-link" data-i18n="navFaq">FAQ</a>
+      <a href="/" class="nav-link active" data-i18n="navHome">Home</a>
+      <a href="/terms" class="nav-link" data-i18n="navRules">Rules</a>
+      <a href="/store" class="nav-link" data-i18n="navStore">Store</a>
+      <a href="/review" class="nav-link" data-i18n="navReviews">Reviews</a>
+      <a href="/faq" class="nav-link" data-i18n="navFaq">FAQ</a>
     </nav>
 
     <div class="desktop-only" style="display:flex; align-items:center; gap:14px;">
@@ -66,7 +54,7 @@
       </button>
 
       <div id="discord-auth-container">
-        <a href="login.html" class="btn-primary">
+        <a href="/login" class="btn-primary">
           <span data-i18n="loginDiscord">Login</span>
           <i data-lucide="log-in" style="width:16px; height:16px;"></i>
         </a>
@@ -86,14 +74,14 @@
   </div>
 
   <div class="mobile-menu mobile-only" id="mobile-menu" style="background:rgba(10, 13, 10, 0.98); backdrop-filter:blur(20px); border-top:1px solid rgba(0,255,82,0.1); padding:20px 24px; margin-top:14px;">
-    <a href="index.html" class="nav-link active" style="padding:12px 0;" data-i18n="navHome">Home</a>
-    <a href="terms.html" class="nav-link" style="padding:12px 0;" data-i18n="navRules">Rules</a>
-    <a href="store.html" class="nav-link" style="padding:12px 0;" data-i18n="navStore">Store</a>
-    <a href="review.html" class="nav-link" style="padding:12px 0;" data-i18n="navReviews">Reviews</a>
-    <a href="faq.html" class="nav-link" style="padding:12px 0;" data-i18n="navFaq">FAQ</a>
+    <a href="/" class="nav-link active" style="padding:12px 0;" data-i18n="navHome">Home</a>
+    <a href="/terms" class="nav-link" style="padding:12px 0;" data-i18n="navRules">Rules</a>
+    <a href="/store" class="nav-link" style="padding:12px 0;" data-i18n="navStore">Store</a>
+    <a href="/review" class="nav-link" style="padding:12px 0;" data-i18n="navReviews">Reviews</a>
+    <a href="/faq" class="nav-link" style="padding:12px 0;" data-i18n="navFaq">FAQ</a>
     
     <div id="discord-auth-container-mobile" style="margin-top: 12px;">
-      <a href="login.html" class="btn-primary" style="width: 100%; justify-content: center; height: 46px; border-radius: 12px;">
+      <a href="/login" class="btn-primary" style="width: 100%; justify-content: center; height: 46px; border-radius: 12px;">
         <span data-i18n="loginDiscord">Login</span>
         <i data-lucide="log-in" style="width: 18px; height: 18px;"></i>
       </a>
@@ -127,7 +115,7 @@
             <i data-lucide="external-link" style="width:20px; height:20px; color:var(--green-a);"></i>
             <span data-i18n="joinDiscord">Join Discord</span>
           </a>
-          <a href="store.html" style="
+          <a href="/store" style="
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -144,7 +132,7 @@
   position: relative;
   overflow: hidden;
 " onmouseover="this.style.background='linear-gradient(135deg, #26ef00, #00ff52)'; this.style.boxShadow='0 6px 25px rgba(0, 255, 82, 0.5)'; this.style.transform='translateY(-2px)';" onmouseout="this.style.background='linear-gradient(135deg, #15803d, #26ef00)'; this.style.boxShadow='0 4px 20px rgba(38, 239, 0, 0.3)'; this.style.transform='translateY(0)';">
-  <span style="letter-spacing: 0.3px;" data-i18n="buyNow">Buy Now</span>
+  <span style="letter-spacing: 0.3px;" data-i18n="buyNow">Add to Panel</span>
   <span style="font-size: 16px; transition: transform 0.3s ease;" onmouseover="this.style.transform='translateX(4px)'">→</span>
 </a>
         </div>
@@ -154,17 +142,17 @@
         <div class="card-hover" style="background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.05); border-radius:16px; padding:16px;">
           <div style="display:flex; justify-content:center; margin-bottom:8px;"><i data-lucide="zap" style="color:var(--green-a); width:20px; height:20px; filter: drop-shadow(0 0 8px var(--green-a));"></i></div>
           <p style="color:#fff; font-weight:700; font-size:14px; margin:0;" data-i18n="feat1Title">Instant Delivery</p>
-          <p style="color:#6b7280; font-size:12px; margin:4px 0 0;" data-i18n="feat1Desc">Get your codes within seconds</p>
+          <p style="color:#8b93a1; font-size:12px; margin:4px 0 0;" data-i18n="feat1Desc">Get your codes within seconds</p>
         </div>
         <div class="card-hover" style="background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.05); border-radius:16px; padding:16px;">
           <div style="display:flex; justify-content:center; margin-bottom:8px;"><i data-lucide="shield" style="color:var(--green-a); width:20px; height:20px; filter: drop-shadow(0 0 8px var(--green-a));"></i></div>
           <p style="color:#fff; font-weight:700; font-size:14px; margin:0;" data-i18n="feat2Title">Secure Payments</p>
-          <p style="color:#6b7280; font-size:12px; margin:4px 0 0;" data-i18n="feat2Desc">100% safe transactions</p>
+          <p style="color:#8b93a1; font-size:12px; margin:4px 0 0;" data-i18n="feat2Desc">100% safe transactions</p>
         </div>
         <div class="card-hover" style="background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.05); border-radius:16px; padding:16px;">
           <div style="display:flex; justify-content:center; margin-bottom:8px;"><i data-lucide="star" style="color:var(--green-a); width:20px; height:20px; filter: drop-shadow(0 0 8px var(--green-a));"></i></div>
           <p style="color:#fff; font-weight:700; font-size:14px; margin:0;" data-i18n="feat3Title">5 ans Experience</p>
-          <p style="color:#6b7280; font-size:12px; margin:4px 0 0;" data-i18n="feat3Desc">Premium Quality</p>
+          <p style="color:#8b93a1; font-size:12px; margin:4px 0 0;" data-i18n="feat3Desc">Premium Quality</p>
         </div>
       </div>
     </div>
@@ -223,7 +211,7 @@
             <div style="font-size:30px; font-weight:900; color:#fff; text-shadow:0 0 12px var(--green-glow);">
               +<span class="stat-number" data-target="5">0</span> <span data-i18n="years">Ans</span>
             </div>
-            <div style="color:#6b7280; font-size:14px;" data-i18n="statExp">Experience</div>
+            <div style="color:#8b93a1; font-size:14px;" data-i18n="statExp">Experience</div>
           </div>
 
           <div class="card-hover" style="background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.06); border-radius:16px; padding:24px; text-align:center;">
@@ -231,7 +219,7 @@
             <div style="font-size:30px; font-weight:900; color:#fff; text-shadow:0 0 12px var(--green-glow);">
               +<span class="stat-number" data-target="15000" data-format="k">0</span>
             </div>
-            <div style="color:#6b7280; font-size:14px;" data-i18n="statClients">Satisfied Customers</div>
+            <div style="color:#8b93a1; font-size:14px;" data-i18n="statClients">Satisfied Customers</div>
           </div>
 
           <div class="card-hover" style="background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.06); border-radius:16px; padding:24px; text-align:center;">
@@ -239,7 +227,7 @@
             <div style="font-size:30px; font-weight:900; color:#fff; text-shadow:0 0 12px var(--green-glow);">
               +<span class="stat-number" data-target="1000" data-format="k">0</span>
             </div>
-            <div style="color:#6b7280; font-size:14px;" data-i18n="statBots">Bots Developed</div>
+            <div style="color:#8b93a1; font-size:14px;" data-i18n="statBots">Bots Developed</div>
           </div>
 
           <div class="card-hover" style="background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.06); border-radius:16px; padding:24px; text-align:center;">
@@ -247,7 +235,7 @@
             <div style="font-size:30px; font-weight:900; color:#fff; text-shadow:0 0 12px var(--green-glow);">
               +<span class="stat-number" data-target="50">0</span>
             </div>
-            <div style="color:#6b7280; font-size:14px;" data-i18n="statProducts">Products</div>
+            <div style="color:#8b93a1; font-size:14px;" data-i18n="statProducts">Products</div>
           </div>
         </div>
       </div>
@@ -377,7 +365,7 @@
     </div>
 
     <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
-      <a href="store.html" style="
+      <a href="/store" style="
         display: inline-flex; 
         align-items: center; 
         gap: 8px; 
@@ -391,7 +379,7 @@
         transition: all 0.2s ease;
         box-shadow: 0 0 20px rgba(38, 239, 0, 0.4);
       " onmouseover="this.style.background='#00ff52'; this.style.boxShadow='0 0 30px rgba(0,255,82,0.6)';" onmouseout="this.style.background='#26ef00'; this.style.boxShadow='0 0 20px rgba(38, 239, 0, 0.4)';">
-        <span data-i18n="buyNow">Buy Now</span>
+        <span data-i18n="buyNow">Add to Panel</span>
         <span style="font-size: 16px;">→</span>
       </a>
 
@@ -420,10 +408,10 @@
 
 <div class="quick-access-wrapper">
   <div class="quick-access-menu" id="quick-menu">
-    <a href="store.html" class="quick-access-item"><i data-lucide="shopping-bag" style="width:16px;height:16px;"></i> <span data-i18n="qaStore">Store</span></a>
-    <a href="internet.html" class="quick-access-item"><i data-lucide="arrow-down-up" style="width:16px;height:16px;"></i> <span data-i18n="qaForfaits">ForFaits</span></a>
-    <a href="tax.html" class="quick-access-item"><i data-lucide="calculator" style="width:16px;height:16px;"></i> <span data-i18n="qaTax">Tax</span></a>
-    <a href="terms.html" class="quick-access-item"><i data-lucide="scale" style="width:16px;height:16px;"></i> <span data-i18n="qaRules">Rules</span></a>
+    <a href="/store" class="quick-access-item"><i data-lucide="shopping-bag" style="width:16px;height:16px;"></i> <span data-i18n="qaStore">Store</span></a>
+    <a href="/internet" class="quick-access-item"><i data-lucide="arrow-down-up" style="width:16px;height:16px;"></i> <span data-i18n="qaForfaits">ForFaits</span></a>
+    <a href="/tax" class="quick-access-item"><i data-lucide="calculator" style="width:16px;height:16px;"></i> <span data-i18n="qaTax">Tax</span></a>
+    <a href="/terms" class="quick-access-item"><i data-lucide="scale" style="width:16px;height:16px;"></i> <span data-i18n="qaRules">Rules</span></a>
   </div>
   <button class="quick-access-btn" id="quick-btn" title="Quick Access">
     <i data-lucide="zap" style="width:24px;height:24px;"></i>
@@ -435,12 +423,12 @@
     
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 40px; margin-bottom: 48px;">
       
-      <div style="grid-column: span 1.5;">
+      <div style="">
         <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
-          <div class="server-logo-slot" style="width: 40px; height: 40px; border-radius: 10px; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--green-b); color: #0a0d0a; font-weight: 900; font-size: 18px;">🛒</div>
+          <div class="server-logo-slot"><img src="assets/img/logo.png" alt="" width="42" height="42" decoding="async"></div>
           <span class="server-name" style="font-weight: 900; font-size: 22px; color: #fff; letter-spacing: -0.02em;">Forest Store</span>
         </div>
-        <p style="color: #6b7280; font-size: 14px; line-height: 1.7; margin: 0 0 20px; max-width: 320px;" data-i18n="footerDesc">
+        <p style="color: #8b93a1; font-size: 14px; line-height: 1.7; margin: 0 0 20px; max-width: 320px;" data-i18n="footerDesc">
           Your premium digital marketplace for gaming and digital products. We provide instant delivery, secure payments, and 24/7 customer support.
         </p>
         <div style="display: flex; align-items: center; gap: 10px;">
@@ -459,9 +447,9 @@
               <span style="position: absolute; bottom: 0; left: 0; width: 24px; height: 2px; background: var(--green-a);"></span>
             </h4>
             <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px;">
-              <li><a href="index.html" style="color: #6b7280; text-decoration: none;">• <span data-i18n="navHome">Home</span></a></li>
-              <li><a href="store.html" style="color: #6b7280; text-decoration: none;">• <span data-i18n="navStore">Store</span></a></li>
-              <li><a href="review.html" style="color: #6b7280; text-decoration: none;">• <span data-i18n="navReviews">Reviews</span></a></li>
+              <li><a href="/" style="color: #8b93a1; text-decoration: none;">• <span data-i18n="navHome">Home</span></a></li>
+              <li><a href="/store" style="color: #8b93a1; text-decoration: none;">• <span data-i18n="navStore">Store</span></a></li>
+              <li><a href="/review" style="color: #8b93a1; text-decoration: none;">• <span data-i18n="navReviews">Reviews</span></a></li>
             </ul>
           </div>
 
@@ -471,9 +459,9 @@
               <span style="position: absolute; bottom: 0; left: 0; width: 24px; height: 2px; background: var(--green-a);"></span>
             </h4>
             <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px;">
-              <li><a href="faq.html" style="color: #6b7280; text-decoration: none;">• <span data-i18n="navFaq">FAQ</span></a></li>
-              <li><a href="terms.html" style="color: #6b7280; text-decoration: none;">• <span data-i18n="termsService">Terms of Service</span></a></li>
-              <li><a href="index.html#About" style="color: #6b7280; text-decoration: none;">• <span data-i18n="aboutUsSub">About Us</span></a></li>
+              <li><a href="/faq" style="color: #8b93a1; text-decoration: none;">• <span data-i18n="navFaq">FAQ</span></a></li>
+              <li><a href="/terms" style="color: #8b93a1; text-decoration: none;">• <span data-i18n="termsService">Terms of Service</span></a></li>
+              <li><a href="/#about" style="color: #8b93a1; text-decoration: none;">• <span data-i18n="aboutUsSub">About Us</span></a></li>
             </ul>
           </div>
 
@@ -482,16 +470,16 @@
           <span data-i18n="contactUs">Contact Us</span>
           <span style="position: absolute; bottom: 0; left: 0; width: 24px; height: 2px; background: var(--green-a); box-shadow: 0 0 8px var(--green-a);"></span>
         </h4>
-        <p style="color: #6b7280; font-size: 13px; margin: 0 0 16px;" data-i18n="contactSub">Have a question? Send us a message.</p>
+        <p style="color: #8b93a1; font-size: 13px; margin: 0 0 16px;" data-i18n="contactSub">Have a question? Send us a message.</p>
 
         <form action="https://formspree.io/f/myeznbro" method="POST" style="display: flex; flex-direction: column; gap: 10px;">
           <div style="position: relative;">
-            <i data-lucide="mail" style="position: absolute; left: 12px; top: 12px; width: 16px; height: 16px; color: #6b7280;"></i>
+            <i data-lucide="mail" style="position: absolute; left: 12px; top: 12px; width: 16px; height: 16px; color: #8b93a1;"></i>
             <input type="email" name="email" required placeholder="Enter your email" data-i18n-ph="phEmail" style="width: 100%; padding: 10px 12px 10px 38px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; color: #fff; font-size: 13px; outline: none; box-sizing: border-box;" />
           </div>
 
           <div style="position: relative;">
-            <i data-lucide="message-square" style="position: absolute; left: 12px; top: 12px; width: 16px; height: 16px; color: #6b7280;"></i>
+            <i data-lucide="message-square" style="position: absolute; left: 12px; top: 12px; width: 16px; height: 16px; color: #8b93a1;"></i>
             <textarea name="message" required placeholder="Enter your message" data-i18n-ph="phMessage" rows="3" style="width: 100%; padding: 10px 12px 10px 38px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; color: #fff; font-size: 13px; outline: none; resize: none; font-family: inherit; box-sizing: border-box;"></textarea>
           </div>
 
@@ -511,7 +499,7 @@
             <i data-lucide="mail" style="width: 18px; height: 18px;"></i>
           </div>
           <div>
-            <div style="font-size: 11px; color: #6b7280;" data-i18n="email">Email</div>
+            <div style="font-size: 11px; color: #8b93a1;" data-i18n="email">Email</div>
             <div style="font-size: 13px; color: #fff; font-weight: 600;">foreststore@gmail.com</div>
           </div>
         </div>
@@ -521,7 +509,7 @@
             <i data-lucide="phone" style="width: 18px; height: 18px;"></i>
           </div>
           <div>
-            <div style="font-size: 11px; color: #6b7280;" data-i18n="phone">Phone</div>
+            <div style="font-size: 11px; color: #8b93a1;" data-i18n="phone">Phone</div>
             <div data-phone style="font-size: 13px; color: #fff; font-weight: 600;">+216</div>
           </div>
         </div>
@@ -529,7 +517,7 @@
       </div>
 
       <div style="display: flex; align-items: center; gap: 12px;">
-        <span style="font-size: 12px; color: #6b7280; display: flex; align-items: center; gap: 4px;">
+        <span style="font-size: 12px; color: #8b93a1; display: flex; align-items: center; gap: 4px;">
           <i data-lucide="shield-check" style="width: 14px; height: 14px; color: var(--green-a);"></i> <span data-i18n="securePayments">Secure Payments</span>
         </span>
         <span style="background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(0, 255, 82, 0.2); padding: 4px 10px; border-radius: 6px; font-size: 12px; color: #fff; font-weight: 700;">Ooredoo</span>
@@ -539,7 +527,7 @@
 
     </div>
 
-    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; font-size: 13px; color: #6b7280;">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; font-size: 13px; color: #8b93a1;">
       <div>© <span id="year">2026</span> <strong style="color: #fff;" class="server-name-inline">Forest Store</strong>. <span data-i18n="allRights">All rights reserved.</span></div>
       <div style="display: flex; align-items: center; gap: 16px;">
         <span style="display: inline-flex; align-items: center; gap: 6px; color: var(--green-a);">
