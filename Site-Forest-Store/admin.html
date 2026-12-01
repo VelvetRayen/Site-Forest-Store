@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en" data-page="admin">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Admin | Forest Store</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/admin-products.css">
+  <link rel="stylesheet" href="css/brand.css">
+  <link rel="stylesheet" href="css/brand.css">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/favicon.png">
+</head>
+<body>
+  <!-- Icon sprite (stroke icons, 24x24) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+      <symbol id="i-package" viewBox="0 0 24 24"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+      <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></symbol>
+      <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 11v2"/><path d="M13 17v2"/></symbol>
+      <symbol id="i-star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol>
+      <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+      <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></symbol>
+      <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></symbol>
+      <symbol id="i-send" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+      <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+      <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- ===== Login ===== -->
+  <main id="login-view" class="login">
+    <form id="login-form" class="card">
+      <div class="login-brand">
+        <div class="server-logo-slot"><img src="assets/img/logo.png" alt="" width="42" height="42" decoding="async"></div>
+        <span class="login-brand-name">Forest Store</span>
+      </div>
+      <h1>Admin sign in</h1>
+      <p class="muted">Enter the admin password to continue.</p>
+      <input id="login-password" type="password" aria-label="Admin password" placeholder="Password" autocomplete="current-password" required>
+      <button class="btn primary" type="submit">Log in</button>
+      <p id="login-error" class="error" role="alert"></p>
+    </form>
+  </main>
+
+  <!-- ===== Dashboard: sidebar + content ===== -->
+  <div id="app-view" class="shell" hidden>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <aside id="sidebar" class="sidebar" aria-label="Admin navigation">
+      <a href="/" class="brand-link side-brand">
+        <div class="server-logo-slot"><img src="assets/img/logo.png" alt="" width="42" height="42" decoding="async"></div>
+        <span class="side-brand-text"><strong>Forest Store</strong><small>Admin panel</small></span>
+      </a>
+
+      <div class="profile">
+        <div class="avatar"><img id="admin-avatar" src="" alt="" hidden><span id="admin-initials" class="initials"></span></div>
+        <strong id="admin-name" class="pname">Admin</strong>
+        <span id="admin-role" class="prole">Administrator</span>
+        <span id="session-badge" class="secure"><i class="dot"></i>Secure session</span>
+      </div>
+
+      <nav id="menu" class="menu">
+        <p class="group">Workspace</p>
+        <a href="#overview" data-tab="overview" class="item"><span class="ico"><svg><use href="#i-dashboard"/></svg></span><span class="label">Overview</span></a>
+        <a href="#products" data-tab="products" class="item"><span class="ico"><svg><use href="#i-package"/></svg></span><span class="label">Manage Products</span></a>
+        <a href="#orders" data-tab="orders" class="item"><span class="ico"><svg><use href="#i-cart"/></svg></span><span class="label">Orders</span><em id="count-orders" class="count"></em></a>
+        <a href="#tickets" data-tab="tickets" class="item"><span class="ico"><svg><use href="#i-ticket"/></svg></span><span class="label">Support Tickets</span><em id="count-tickets" class="count"></em></a>
+
+        <p class="group">Community</p>
+        <a href="#reviews" data-tab="reviews" class="item"><span class="ico"><svg><use href="#i-star"/></svg></span><span class="label">Reviews</span></a>
+        <a href="#users" data-tab="users" class="item"><span class="ico"><svg><use href="#i-users"/></svg></span><span class="label">Users</span></a>
+
+        <p class="group">System</p>
+        <a href="#status" data-tab="status" class="item"><span class="ico"><svg><use href="#i-activity"/></svg></span><span class="label">System Status</span></a>
+      </nav>
+
+      <div class="bottom">
+        <a href="/" class="item"><span class="ico"><svg><use href="#i-home"/></svg></span><span class="label">Back to Site</span></a>
+        <button id="logout" type="button" class="item"><span class="ico"><svg><use href="#i-logout"/></svg></span><span class="label">Log out</span></button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <button id="menu-toggle" type="button" class="icon-btn" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false"><svg><use href="#i-menu"/></svg></button>
+        <div class="titles">
+          <h1 id="page-title">Overview</h1>
+          <p id="page-sub" class="muted"></p>
+        </div>
+        <div class="tools">
+          <label class="search-wrap" for="search"><svg class="ico-s" aria-hidden="true"><use href="#i-search"/></svg><input id="search" type="search" placeholder="Search…" aria-label="Search"></label>
+          <button id="refresh" type="button" class="btn"><svg class="btn-ico"><use href="#i-refresh"/></svg><span>Refresh</span></button>
+        </div>
+      </header>
+      <section class="panel">
+        <div id="content" aria-live="polite"></div>
+      </section>
+    </div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/admin.js"></script>
+  <script src="js/admin-products.js"></script>
+</body>
+</html>
