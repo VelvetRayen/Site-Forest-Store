@@ -17,17 +17,18 @@
   var SECTIONS = {
     overview: { title: 'Overview',        sub: 'Store activity at a glance',                tools: false },
     products: { title: 'Manage Products', sub: 'Catalog, prices, stock and visibility',     tools: true },
+    hotoffers: { title: 'Hot Offers',     sub: 'Featured offers shown on the home page',     tools: false },
     orders:   { title: 'Orders',          sub: 'Customer orders and Discord notifications', tools: true },
     tickets:  { title: 'Support Tickets', sub: 'Customer support requests',                 tools: true },
     reviews:  { title: 'Reviews',         sub: 'Moderate customer reviews',                 tools: true },
     users:    { title: 'Users',           sub: 'Customer accounts and access',              tools: true },
     status:   { title: 'System Status',   sub: 'API, database and notifications',           tools: false }
   };
-  var ENDPOINTS = { products: '/api/admin/products', orders: '/api/admin/orders', reviews: '/api/reviews', tickets: '/api/admin/tickets', users: '/api/admin/users' };
+  var ENDPOINTS = { products: '/api/admin/products', orders: '/api/admin/orders', reviews: '/api/reviews', tickets: '/api/admin/tickets', users: '/api/admin/users', hotoffers: '/api/admin/hot-offers' };
 
   var state = {
     tab: 'overview',
-    data: { products: [], orders: [], reviews: [], tickets: [], users: [] },
+    data: { products: [], orders: [], reviews: [], tickets: [], users: [], hotoffers: { ctaLabel: '', ctaUrl: '/store', items: [] } },
     loaded: {},      // which datasets were fetched successfully (overview shows "-" for the rest)
     legacyProducts: false, // true when the API has no /api/admin/products yet (read-only fallback)
     health: null     // last /api/health result (System Status)
@@ -242,6 +243,7 @@
     content.replaceChildren(h('p', { class: 'empty', text: 'Loading…' }));
     var job = tab === 'overview' ? fetchAll()
             : tab === 'status' ? Promise.all([checkHealth(), fetchAll()])
+            : tab === 'hotoffers' ? Promise.all([api(ENDPOINTS.hotoffers), loadProducts()]).then(function (r) { state.data.hotoffers = r[0]; state.data.products = r[1]; state.loaded.hotoffers = true; state.loaded.products = true; })
             : (tab === 'products' ? loadProducts() : api(ENDPOINTS[tab])).then(function (data) { state.data[tab] = data; state.loaded[tab] = true; });
     job.then(function () { if (state.tab === tab) render(); paintCounts(); }).catch(function (err) {
       if (state.tab === tab) content.replaceChildren(h('p', { class: 'empty', text: 'Could not load data. The server may be waking up, try Refresh.' }));

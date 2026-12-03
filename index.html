@@ -94,7 +94,8 @@
     <div style="position:absolute; top:25%; right:25%; width:384px; height:384px; background:rgba(38,239,0,.12); border-radius:9999px; filter:blur(110px);"></div>
     <div style="position:absolute; bottom:25%; left:25%; width:256px; height:256px; background:rgba(0,255,82,.1); border-radius:9999px; filter:blur(110px);"></div>
 
-    <div style="position:relative; z-index:10; max-width:960px; margin:0 auto; padding:0 24px; text-align:center;">
+    <div id="hero-grid" class="hero-grid" style="position:relative; z-index:10; margin:0 auto; padding:0 24px;">
+    <div style="text-align:center;">
       <div class="fade-in-up badge-pill" style="display:inline-flex; align-items:center; gap:8px; margin-bottom:32px; font-weight:600; text-transform:none; letter-spacing:normal;">
         <i data-lucide="star" style="width:14px; height:14px;"></i>
         <span data-i18n="heroBadge">The Premier Discord Marketplace in the MENA Region</span>
@@ -155,6 +156,16 @@
           <p style="color:#8b93a1; font-size:12px; margin:4px 0 0;" data-i18n="feat3Desc">Premium Quality</p>
         </div>
       </div>
+    </div>
+
+    <aside id="hot-offers" class="hot-card fade-in-up" aria-label="Hot Offers" hidden>
+      <div class="hot-head">
+        <div class="hot-title"><i data-lucide="flame"></i><span data-i18n="hotOffers">Hot Offers</span></div>
+        <span class="hot-limited" data-i18n="hotLimited">Limited Time</span>
+      </div>
+      <div id="hot-list" class="hot-list"></div>
+      <a id="hot-cta" href="/store" class="hot-cta"><span data-i18n="hotViewAll">View All Offers</span><i data-lucide="arrow-right"></i></a>
+    </aside>
     </div>
 
     <a href="#about" aria-label="انتقل للأسفل" style="position:absolute; bottom:32px; left:50%; transform:translateX(-50%); color:rgba(0,255,82,.8); filter: drop-shadow(0 0 8px var(--green-a));" class="animate-bounce">

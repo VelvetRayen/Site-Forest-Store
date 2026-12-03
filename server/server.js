@@ -425,6 +425,61 @@ app.patch('/api/admin/products/:id', requireAdminAuth, wrap(async (req, res) => 
   res.json(productJson(product));
 }));
 
+const HOT_KEY = 'hot-offers';
+const HOT_MAX = 6;
+const HOT_URL = /^(\/(?!\/)[\w\-./?=&#%]*|https?:\/\/[^\s"'<>]+)$/;
+const HOT_DEFAULT = { ctaLabel: '', ctaUrl: '/store', items: [] };
+
+async function readHot() {
+  const doc = await Meta.findOne({ key: HOT_KEY });
+  try { return Object.assign({}, HOT_DEFAULT, JSON.parse(doc.value)); } catch (e) { return Object.assign({}, HOT_DEFAULT); }
+}
+
+function prepareHot(body) {
+  const b = body || {};
+  const ctaUrl = String(b.ctaUrl || '').trim() || HOT_DEFAULT.ctaUrl;
+  if (ctaUrl.length > 300 || !HOT_URL.test(ctaUrl)) return { error: 'Invalid destination. Use a path like /store or a full https:// link' };
+  if (!Array.isArray(b.items) || b.items.length > HOT_MAX) return { error: 'You can feature up to ' + HOT_MAX + ' products' };
+  const seen = new Set();
+  const items = [];
+  for (const raw of b.items) {
+    const productId = clean(raw && raw.productId, 60);
+    const price = String((raw && raw.price) || '').trim();
+    if (!productId || seen.has(productId)) return { error: 'Each offer needs a different product' };
+    if (price && !isValidPriceLabel(price)) return { error: 'Invalid offer price for ' + productId + '. Use formats like $15.00 or 16 TND' };
+    seen.add(productId);
+    items.push({ productId, label: clean(raw.label, 30), price, active: raw.active !== false });
+  }
+  return { config: { ctaLabel: clean(b.ctaLabel, 40), ctaUrl, items } };
+}
+
+app.get('/api/hot-offers', wrap(async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const config = await readHot();
+  const active = config.items.filter(i => i.active);
+  const products = await Product.find({ id: { $in: active.map(i => i.productId) }, visible: { $ne: false } }, { _id: 0, __v: 0 }).lean();
+  const byId = new Map(products.map(p => [p.id, withStartingPrice(p)]));
+  res.json({
+    ctaLabel: config.ctaLabel,
+    ctaUrl: config.ctaUrl,
+    items: active.filter(i => byId.has(i.productId)).map(i => {
+      const p = byId.get(i.productId);
+      return { productId: p.id, title: p.title, image: p.image || '', label: i.label || p.badge || 'HOT', price: i.price || p.price };
+    })
+  });
+}));
+
+app.get('/api/admin/hot-offers', requireAdminAuth, wrap(async (req, res) => res.json(await readHot())));
+
+app.put('/api/admin/hot-offers', requireAdminAuth, wrap(async (req, res) => {
+  const { config, error } = prepareHot(req.body);
+  if (error) return res.status(400).json({ error });
+  const ids = config.items.map(i => i.productId);
+  if (ids.length && await Product.countDocuments({ id: { $in: ids } }) !== ids.length) return res.status(400).json({ error: 'One of the selected products no longer exists' });
+  await Meta.findOneAndUpdate({ key: HOT_KEY }, { value: JSON.stringify(config) }, { upsert: true });
+  res.json(config);
+}));
+
 /* ---------- orders ---------- */
 const orderLimiter = createRateLimiter({ windowMs: 10 * 60 * 1000, max: 20 });
 

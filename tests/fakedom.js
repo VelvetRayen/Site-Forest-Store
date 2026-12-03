@@ -128,6 +128,7 @@ function loadAdmin(options = {}) {
   El.active = null;
   vm.runInContext(fs.readFileSync(ROOT + 'js/admin.js', 'utf8'), ctx);
   vm.runInContext(fs.readFileSync(ROOT + 'js/admin-products.js', 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(ROOT + 'js/admin-hot-offers.js', 'utf8'), ctx);
   const tick = (ms = 25) => new Promise(r => setTimeout(r, ms));
   return {
     ids, items, doc, win, loc, calls, data, store, ctx, tick, confirmState,

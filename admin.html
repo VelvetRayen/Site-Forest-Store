@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/admin.css">
   <link rel="stylesheet" href="css/admin-products.css">
+  <link rel="stylesheet" href="css/admin-hot-offers.css">
   <link rel="stylesheet" href="css/brand.css">
   <link rel="stylesheet" href="css/brand.css">
   <link rel="icon" type="image/png" href="assets/favicon.png">
@@ -39,6 +40,9 @@
       <symbol id="i-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
       <symbol id="i-x" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
       <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></symbol>
+      <symbol id="i-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+      <symbol id="i-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></symbol>
       <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
     </defs>
   </svg>
@@ -79,6 +83,7 @@
         <p class="group">Workspace</p>
         <a href="#overview" data-tab="overview" class="item"><span class="ico"><svg><use href="#i-dashboard"/></svg></span><span class="label">Overview</span></a>
         <a href="#products" data-tab="products" class="item"><span class="ico"><svg><use href="#i-package"/></svg></span><span class="label">Manage Products</span></a>
+        <a href="#hotoffers" data-tab="hotoffers" class="item"><span class="ico"><svg><use href="#i-flame"/></svg></span><span class="label">Hot Offers</span></a>
         <a href="#orders" data-tab="orders" class="item"><span class="ico"><svg><use href="#i-cart"/></svg></span><span class="label">Orders</span><em id="count-orders" class="count"></em></a>
         <a href="#tickets" data-tab="tickets" class="item"><span class="ico"><svg><use href="#i-ticket"/></svg></span><span class="label">Support Tickets</span><em id="count-tickets" class="count"></em></a>
 
@@ -119,5 +124,6 @@
   <script src="js/config.js"></script>
   <script src="js/admin.js"></script>
   <script src="js/admin-products.js"></script>
+  <script src="js/admin-hot-offers.js"></script>
 </body>
 </html>

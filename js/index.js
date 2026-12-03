@@ -213,3 +213,88 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (statsSection) observer.observe(statsSection);
 });
+
+/* ---------- Alt + D shortcut ---------- */
+document.addEventListener('keydown', e => {
+  if (!e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.code !== 'KeyD' && (e.key || '').toLowerCase() !== 'd') return;
+  const t = e.target;
+  if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  e.preventDefault();
+  window.location.assign('/admin');
+});
+
+/* ---------- hot offers ---------- */
+const HOT_BASE = ((window.FOREST_CONFIG && FOREST_CONFIG.apiBaseUrl) || '').replace(/\/+$/, '');
+let hotData = null;
+
+function hotRow(o) {
+  const row = document.createElement('a');
+  row.className = 'hot-row';
+  row.href = '/store';
+  const img = new Image();
+  img.className = 'hot-thumb';
+  img.alt = '';
+  img.loading = 'lazy';
+  img.src = o.image || 'assets/img/logo.png';
+  img.onerror = () => { img.onerror = null; img.src = 'assets/img/logo.png'; };
+  const body = document.createElement('div');
+  body.className = 'hot-body';
+  const name = document.createElement('strong');
+  name.textContent = o.title;
+  const tag = document.createElement('span');
+  tag.className = 'hot-tag';
+  tag.textContent = o.label;
+  body.append(name, tag);
+  const price = document.createElement('div');
+  price.className = 'hot-price';
+  const from = document.createElement('small');
+  from.setAttribute('data-i18n', 'hotFrom');
+  from.textContent = translations[currentLang].hotFrom;
+  const amount = document.createElement('b');
+  amount.textContent = String(o.price).replace(/^from\s+/i, '');
+  price.append(from, amount);
+  const flame = document.createElement('i');
+  flame.className = 'hot-flame';
+  flame.setAttribute('data-lucide', 'flame');
+  row.append(img, body, price, flame);
+  return row;
+}
+
+function renderHotOffers() {
+  const items = hotData ? hotData.items : [];
+  document.getElementById('hot-offers').hidden = !items.length;
+  document.getElementById('hero-grid').classList.toggle('has-offers', items.length > 0);
+  document.getElementById('hot-list').replaceChildren(...items.map(hotRow));
+  const live = document.getElementById('discord-offers-container');
+  if (live) live.replaceChildren(...items.map(hotRow));
+  if (hotData) {
+    const cta = document.getElementById('hot-cta');
+    const label = cta.querySelector('span');
+    cta.href = hotData.ctaUrl || '/store';
+    if (hotData.ctaLabel) {
+      label.removeAttribute('data-i18n');
+      label.textContent = hotData.ctaLabel;
+    } else {
+      label.setAttribute('data-i18n', 'hotViewAll');
+      label.textContent = translations[currentLang].hotViewAll;
+    }
+  }
+  if (window.lucide) lucide.createIcons();
+}
+
+async function loadHotOffers() {
+  try {
+    const res = await fetch(HOT_BASE + '/api/hot-offers', { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (JSON.stringify(data) === JSON.stringify(hotData)) return;
+    hotData = data;
+    renderHotOffers();
+  } catch (e) {}
+}
+
+loadHotOffers();
+setInterval(loadHotOffers, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadHotOffers(); });
+if ('BroadcastChannel' in window) new BroadcastChannel('forest-hot-offers').onmessage = loadHotOffers;
