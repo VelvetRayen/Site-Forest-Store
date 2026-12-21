@@ -172,7 +172,7 @@ function productCard(p) {
     ? `<a class="btn-primary" href="${esc(FOREST_CONFIG.discordInvite)}" target="_blank" rel="noopener noreferrer" style="padding:10px 18px; border-radius:10px; font-size:13px; display:flex; align-items:center; gap:6px; text-decoration:none;"><span>Contact us</span><i data-lucide="message-circle" style="width:14px; height:14px;"></i></a>`
     : `<button type="button" class="btn-primary" data-action="buy" data-id="${id}" ${!p.inStock ? 'disabled' : ''} style="padding:10px 18px; border-radius:10px; font-size:13px; display:flex; align-items:center; gap:6px;"><span>${p.inStock ? esc(label('addToPanel')) : 'Sold Out'}</span><i data-lucide="${p.inStock ? 'plus' : 'slash'}" style="width:14px; height:14px;"></i></button>`;
   return `
-    <div class="card-hover" style="position:relative; background:rgba(18,24,18,0.6); border:1px solid rgba(0,255,82,.15); border-radius:20px; overflow:hidden; display:flex; flex-direction:column; justify-content:space-between; backdrop-filter:blur(10px);">
+    <div class="card-hover" data-product="${id}" style="position:relative; background:rgba(18,24,18,0.6); border:1px solid rgba(0,255,82,.15); border-radius:20px; overflow:hidden; display:flex; flex-direction:column; justify-content:space-between; backdrop-filter:blur(10px);">
 
       <div>
         <div style="position:relative; width:100%; height:160px; overflow:hidden;">
@@ -760,8 +760,23 @@ Cart.onCheckout = openCartCheckout;
 const catalogReady = loadCatalog();
 
 renderProducts();
+const focusProductId = new URLSearchParams(location.search).get('product');
+if (focusProductId) history.replaceState(null, '', location.pathname);
+
+function focusProduct(id) {
+  const index = getFilteredProducts().findIndex(p => p.id === id);
+  if (index < 0) return;
+  currentPage = Math.floor(index / PRODUCTS_PER_PAGE) + 1;
+  renderProducts();
+  const card = Array.from(document.querySelectorAll('[data-product]')).find(el => el.dataset.product === id);
+  if (!card) return;
+  card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  card.classList.add('offer-focus');
+}
+
 catalogReady.then(() => {
   renderProducts();
+  if (focusProductId) focusProduct(focusProductId);
   if (pendingCheckoutFromCart) openCartCheckout();
 });
 if (window.lucide) lucide.createIcons();

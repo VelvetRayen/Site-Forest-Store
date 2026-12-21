@@ -437,3 +437,7 @@ a.filter-btn {
   .product-img { transition: none; }
   .card-hover:hover .product-img { transform: none; }
 }
+
+.offer-focus { border-color: #ff9a1f !important; animation: offer-pulse 1.6s ease-in-out 3; }
+@keyframes offer-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,154,31,0); } 50% { box-shadow: 0 0 34px 6px rgba(255,154,31,.55); } }
+@media (prefers-reduced-motion: reduce) { .offer-focus { animation: none; box-shadow: 0 0 28px 4px rgba(255,154,31,.5); } }

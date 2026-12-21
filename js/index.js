@@ -194,7 +194,7 @@ let hotData = null;
 function hotRow(o) {
   const row = document.createElement('a');
   row.className = 'hot-row';
-  row.href = '/store';
+  row.href = '/store?product=' + encodeURIComponent(o.productId);
   const img = new Image();
   img.className = 'hot-thumb';
   img.alt = '';

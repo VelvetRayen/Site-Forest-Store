@@ -44,7 +44,7 @@ function makeModel(name) {
 }
 function wrapRow(r) {
   return {
-    variants: r.variants, get id() { return r.id; },
+    variants: r.variants, value: r.value, get id() { return r.id; },
     set(obj) { Object.assign(r, JSON.parse(JSON.stringify(obj))); this.variants = r.variants; },
     async save() { return this; },
     toObject() { return JSON.parse(JSON.stringify(r)); },
@@ -233,4 +233,18 @@ test('export returns every collection and is itself audited', async () => {
   assert.ok(res.body.orders.length >= 5 && res.body.users.length >= 1);
   assert.strictEqual(stores.AuditLog[before].action, 'export');
   assert.strictEqual((await call('GET', '/api/admin/export', { token: null })).statusCode, 401);
+});
+
+test('an active offer price becomes the store price for products without variants', async () => {
+  const variantId = stores.Product.find(p => p.variants && p.variants.length).id;
+  stores.Meta.push({ key: 'hot-offers', value: JSON.stringify({ ctaUrl: '/store', items: [
+    { productId: 'gta-key', price: '24 TND', active: true },
+    { productId: variantId, price: '1 TND', active: true }
+  ] }) });
+  const list = (await call('GET', '/api/products', { token: null })).body;
+  assert.strictEqual(list.find(p => p.id === 'gta-key').price, '24 TND');
+  assert.notStrictEqual(list.find(p => p.id === variantId).price, '1 TND');
+  stores.Meta.length = 0;
+  const reset = (await call('GET', '/api/products', { token: null })).body;
+  assert.strictEqual(reset.find(p => p.id === 'gta-key').price, '$14.00');
 });

@@ -355,7 +355,7 @@ app.get('/api/health', (req, res) => {
 /* ---------- catalog ---------- */
 app.get('/api/products', wrap(async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  res.json((await Product.find({ visible: { $ne: false } }, { _id: 0, __v: 0 }).lean()).map(withStartingPrice));
+  res.json(await withOfferPrices((await Product.find({ visible: { $ne: false } }, { _id: 0, __v: 0 }).lean()).map(withStartingPrice)));
 }));
 
 // Resets the catalog to server/catalog.json (this overwrites price/stock edits made in the dashboard).
@@ -480,6 +480,11 @@ function prepareHot(body) {
   return { config: { ctaLabel: clean(b.ctaLabel, 40), ctaUrl, items } };
 }
 
+async function withOfferPrices(products) {
+  const offers = new Map((await readHot()).items.filter(i => i.active && i.price).map(i => [i.productId, i.price]));
+  return products.map(p => offers.has(p.id) && !(p.variants && p.variants.length) ? Object.assign({}, p, { price: offers.get(p.id) }) : p);
+}
+
 app.get('/api/hot-offers', wrap(async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   const config = await readHot();
@@ -530,7 +535,7 @@ app.post('/api/orders', orderLimiter, requireUser, wrap(async (req, res) => {
 
   if (!PAYMENTS.includes(body.payment)) return res.status(400).json({ error: 'Invalid payment method' });
 
-  const catalog = await Product.find({ visible: { $ne: false } }).lean();
+  const catalog = await withOfferPrices(await Product.find({ visible: { $ne: false } }).lean());
   const computed = computeOrder(Array.isArray(body.items) ? body.items.map(i => ({ id: i && i.id, variant: i && i.variant, qty: i && i.qty })) : null, catalog);
   if (computed.error) return res.status(400).json({ error: computed.error });
 
