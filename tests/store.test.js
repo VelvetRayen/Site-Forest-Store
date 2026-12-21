@@ -13,7 +13,7 @@ assert(!html.includes('javascript:alert'),'unsafe url');
 assert(!/\son(click|error|mouseover|load|change)=/i.test((html.match(/<[^>]+>/g)||[]).join(' ').replace(/"[^"]*"/g,'""')),'inline handler');
 assert(html.includes('Contact us') && !html.includes('btn-cart-add'),'quote product should show Contact us, no cart');
 const ok=vm.runInContext('productCard',ctx)({id:'bot',title:'Bot',price:'$15.00',inStock:true,icon:'bot',features:[],variants:[]});
-assert(ok.includes('data-action="buy" data-id="bot"')&&ok.includes('data-action="add-cart"')&&ok.includes('$15.00'));
+assert(ok.includes('data-action="buy" data-id="bot"')&&ok.includes('$15.00'));
 console.log('store.js card escaping/quote handling: OK');
 
 // ---------- cart.js sync + toast with a Proxy DOM

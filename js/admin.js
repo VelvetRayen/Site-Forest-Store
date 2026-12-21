@@ -1,17 +1,9 @@
 (function () {
   'use strict';
 
-  /* ============================================================
-     Forest Admin
-     Sidebar sections -> data loading -> renderers.
-     Sections are routed by URL hash (#orders), so reload and back/forward work.
-     ============================================================ */
-
-  /* ---------- config ---------- */
   var TOKEN_KEY = 'forest_admin_token';
   var STATUSES = ['Pending', 'Paid', 'Completed', 'Cancelled'];
 
-  // Shown at the top of the sidebar. The admin login is password-only, so the identity is set here.
   var PROFILE = { name: 'Med Rayen', role: 'Administrator', avatar: '' };
 
   var SECTIONS = {
@@ -22,23 +14,24 @@
     tickets:  { title: 'Support Tickets', sub: 'Customer support requests',                 tools: true },
     reviews:  { title: 'Reviews',         sub: 'Moderate customer reviews',                 tools: true },
     users:    { title: 'Users',           sub: 'Customer accounts and access',              tools: true },
+    activity: { title: 'Activity Log',    sub: 'Everything done from this admin panel',     tools: true },
     status:   { title: 'System Status',   sub: 'API, database and notifications',           tools: false }
   };
-  var ENDPOINTS = { products: '/api/admin/products', orders: '/api/admin/orders', reviews: '/api/reviews', tickets: '/api/admin/tickets', users: '/api/admin/users', hotoffers: '/api/admin/hot-offers' };
+  var ENDPOINTS = { products: '/api/admin/products', orders: '/api/admin/orders', reviews: '/api/admin/reviews', tickets: '/api/admin/tickets', users: '/api/admin/users', hotoffers: '/api/admin/hot-offers', activity: '/api/admin/audit', stats: '/api/admin/stats', pulse: '/api/admin/pulse', export: '/api/admin/export' };
 
   var state = {
     tab: 'overview',
-    data: { products: [], orders: [], reviews: [], tickets: [], users: [], hotoffers: { ctaLabel: '', ctaUrl: '/store', items: [] } },
-    loaded: {},      // which datasets were fetched successfully (overview shows "-" for the rest)
-    legacyProducts: false, // true when the API has no /api/admin/products yet (read-only fallback)
-    health: null     // last /api/health result (System Status)
+    data: { products: [], orders: [], reviews: [], tickets: [], users: [], activity: [], hotoffers: { ctaLabel: '', ctaUrl: '/store', items: [] } },
+    stats: null,
+    pulse: null,
+    loaded: {},
+    legacyProducts: false,
+    health: null
   };
 
-  /* ---------- helpers ---------- */
   var $ = function (id) { return document.getElementById(id); };
   var content = $('content');
 
-  // Tiny DOM builder: h('div', { class: 'x', text: 'hi', onclick: fn }, [children]). Text is never parsed as HTML.
   function h(tag, attrs, children) {
     var node = document.createElement(tag);
     Object.keys(attrs || {}).forEach(function (k) {
@@ -80,7 +73,6 @@
     } catch (e) { return null; }
   }
 
-  // Authenticated API call. Resolves with the JSON body; a 401 sends the admin back to the login screen.
   function api(path, method, body) {
     return fetch(base() + path, {
       method: method || 'GET',
@@ -101,9 +93,9 @@
 
   function fail(err) { if (err.message !== 'unauthorized') toast(err.message || 'Network error', true); }
 
-  /* ---------- login / session ---------- */
   function showLogin(message) {
     sessionStorage.removeItem(TOKEN_KEY);
+    stopPulse();
     closeDrawer();
     $('app-view').hidden = true;
     $('login-view').hidden = false;
@@ -114,9 +106,11 @@
     $('login-view').hidden = true;
     $('app-view').hidden = false;
     paintProfile();
+    paintSoundToggle();
+    startPulse();
     var tab = tabFromHash() || 'overview';
     go(tab);
-    if (tab !== 'overview' && tab !== 'status') fetchAll().then(paintCounts).catch(function () {}); // sidebar counters
+    if (tab !== 'overview' && tab !== 'status') fetchAll().then(paintCounts).catch(function () {});
   }
 
   function paintProfile() {
@@ -149,7 +143,6 @@
 
   $('logout').addEventListener('click', function () { showLogin(''); });
 
-  /* ---------- sidebar drawer (small screens) ---------- */
   var sidebar = $('sidebar'), scrim = $('scrim'), menuToggle = $('menu-toggle');
   var narrow = window.matchMedia('(max-width: 900px)');
 
@@ -174,7 +167,6 @@
   narrow.addEventListener('change', function (e) { if (!e.matches) closeDrawer(); });
   $('menu').addEventListener('click', function (e) { if (e.target.closest('a.item')) closeDrawer(); });
 
-  /* ---------- navigation ---------- */
   function tabFromHash() {
     var name = location.hash.replace(/^#/, '');
     return Object.prototype.hasOwnProperty.call(SECTIONS, name) ? name : null;
@@ -202,9 +194,6 @@
   $('refresh').addEventListener('click', function () { load(state.tab); });
   $('search').addEventListener('input', function () { render(); });
 
-  /* ---------- data loading ---------- */
-  // An API deployed before product management existed answers 404 here. Fall back to the public
-  // catalog so the list still works, in read-only mode (the products view explains why).
   function loadProducts() {
     return api(ENDPOINTS.products).then(function (list) {
       state.legacyProducts = false;
@@ -217,9 +206,8 @@
     });
   }
 
-  // Overview and System Status need several datasets; a failed one is skipped, not fatal.
   function fetchAll() {
-    return Promise.all(['orders', 'tickets', 'products', 'users'].map(function (key) {
+    return Promise.all(['orders', 'tickets', 'products', 'users', 'reviews'].map(function (key) {
       return (key === 'products' ? loadProducts() : api(ENDPOINTS[key])).then(function (data) {
         state.data[key] = data;
         state.loaded[key] = true;
@@ -241,7 +229,7 @@
 
   function load(tab) {
     content.replaceChildren(h('p', { class: 'empty', text: 'Loading…' }));
-    var job = tab === 'overview' ? fetchAll()
+    var job = tab === 'overview' ? Promise.all([fetchAll(), loadStats()])
             : tab === 'status' ? Promise.all([checkHealth(), fetchAll()])
             : tab === 'hotoffers' ? Promise.all([api(ENDPOINTS.hotoffers), loadProducts()]).then(function (r) { state.data.hotoffers = r[0]; state.data.products = r[1]; state.loaded.hotoffers = true; state.loaded.products = true; })
             : (tab === 'products' ? loadProducts() : api(ENDPOINTS[tab])).then(function (data) { state.data[tab] = data; state.loaded[tab] = true; });
@@ -251,13 +239,167 @@
     });
   }
 
-  // Sidebar counters: orders waiting for action, tickets still open.
+  function loadStats() {
+    return api(ENDPOINTS.stats).then(function (data) { state.stats = data && data.revenue ? data : null; }, function (err) {
+      if (err.message === 'unauthorized') throw err;
+      state.stats = null;
+    });
+  }
+
   function paintCounts() {
-    var pending = state.loaded.orders ? state.data.orders.filter(function (o) { return o.status === 'Pending'; }).length : 0;
-    var open = state.loaded.tickets ? state.data.tickets.filter(function (t) { return t.status === 'Open'; }).length : 0;
+    var live = state.pulse || {};
+    var pending = state.loaded.orders ? state.data.orders.filter(function (o) { return o.status === 'Pending'; }).length : (live.pendingOrders || 0);
+    var open = state.loaded.tickets ? state.data.tickets.filter(function (t) { return t.status === 'Open'; }).length : (live.openTickets || 0);
+    var review = state.loaded.reviews ? state.data.reviews.filter(function (r) { return r.status === 'pending'; }).length : (live.pendingReviews || 0);
     $('count-orders').textContent = pending || '';
     $('count-tickets').textContent = open || '';
+    $('count-reviews').textContent = review || '';
   }
+
+  var pulseTimer = null;
+  var PULSE_MS = 20000;
+
+  function soundOn() {
+    try { return localStorage.getItem('forest_admin_sound') !== 'off'; } catch (e) { return true; }
+  }
+
+  function paintSoundToggle() {
+    var on = soundOn(), btn = $('sound-toggle');
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.title = on ? 'Sound alerts on' : 'Sound alerts off';
+    btn.replaceChildren(icon(on ? 'bell' : 'bell-off', 'btn-ico'));
+  }
+
+  $('sound-toggle').addEventListener('click', function () {
+    try { localStorage.setItem('forest_admin_sound', soundOn() ? 'off' : 'on'); } catch (e) {}
+    paintSoundToggle();
+    if (soundOn()) beep();
+  });
+
+  function beep() {
+    if (!soundOn()) return;
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      var audio = new Ctx(), osc = audio.createOscillator(), gain = audio.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.0001, audio.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.2, audio.currentTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.4);
+      osc.connect(gain);
+      gain.connect(audio.destination);
+      osc.start();
+      osc.stop(audio.currentTime + 0.4);
+      osc.onended = function () { audio.close(); };
+    } catch (e) {}
+  }
+
+  function checkPulse() {
+    if (document.hidden || !token()) return;
+    api(ENDPOINTS.pulse).then(function (p) {
+      if (typeof p.orders !== 'number') return;
+      var prev = state.pulse;
+      state.pulse = p;
+      if (!prev) { paintCounts(); return; }
+      var parts = [];
+      if (p.orders > prev.orders) parts.push((p.orders - prev.orders) + ' new order(s)');
+      if (p.tickets > prev.tickets) parts.push((p.tickets - prev.tickets) + ' new ticket(s)');
+      if ((p.pendingReviews || 0) > (prev.pendingReviews || 0)) parts.push('a review waiting for approval');
+      if (!parts.length) { paintCounts(); return; }
+      toast(parts.join(', '));
+      beep();
+      if (state.tab === 'status' || state.tab === 'products' || state.tab === 'hotoffers' || state.tab === 'activity') fetchAll().then(paintCounts).catch(function () {});
+      else load(state.tab);
+    }).catch(function () {});
+  }
+
+  function startPulse() {
+    stopPulse();
+    pulseTimer = setInterval(checkPulse, PULSE_MS);
+    checkPulse();
+  }
+
+  function stopPulse() {
+    clearInterval(pulseTimer);
+    pulseTimer = null;
+    state.pulse = null;
+  }
+
+  function confirmDialog(options) {
+    return new Promise(function (resolve) {
+      var previous = document.activeElement;
+      var cancel = h('button', { type: 'button', class: 'btn', text: options.cancelLabel || 'Cancel' });
+      var ok = h('button', { type: 'button', class: 'btn ' + (options.danger === false ? 'primary' : 'danger solid'), text: options.confirmLabel || 'Confirm' });
+      var box = h('div', { class: 'dlg', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'dlg-title', 'aria-describedby': 'dlg-message' }, [
+        h('h2', { id: 'dlg-title', text: options.title }),
+        h('p', { id: 'dlg-message', class: 'muted', text: options.message || '' }),
+        h('div', { class: 'dlg-actions' }, [cancel, ok])
+      ]);
+      var overlay = h('div', { class: 'dlg-overlay' }, [box]);
+      function finish(answer) {
+        document.removeEventListener('keydown', onKey, true);
+        overlay.remove();
+        if (previous && previous.focus) previous.focus();
+        resolve(answer);
+      }
+      function onKey(e) {
+        if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); finish(false); }
+        else if (e.key === 'Tab') {
+          e.preventDefault();
+          if (document.activeElement === cancel) ok.focus(); else cancel.focus();
+        }
+      }
+      cancel.addEventListener('click', function () { finish(false); });
+      ok.addEventListener('click', function () { finish(true); });
+      overlay.addEventListener('click', function (e) { if (e.target === overlay) finish(false); });
+      document.addEventListener('keydown', onKey, true);
+      document.body.appendChild(overlay);
+      cancel.focus();
+    });
+  }
+
+  function downloadFile(name, type, text) {
+    var url = URL.createObjectURL(new Blob([text], { type: type }));
+    var link = h('a', { href: url, download: name });
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function stamp() { return new Date().toISOString().slice(0, 10); }
+
+  function csvCell(value) {
+    var text = String(value == null ? '' : value);
+    if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
+    return '"' + text.replace(/"/g, '""') + '"';
+  }
+
+  function exportOrdersCsv() {
+    var head = ['Order', 'Date', 'Customer', 'Discord', 'Phone', 'Email', 'Items', 'Total', 'Payment', 'Status'];
+    var lines = [head].concat(state.data.orders.map(function (o) {
+      var c = o.customer || {};
+      return [o.orderId, o.date, c.name, c.discordUsername, c.phone, c.email,
+        o.items.map(function (i) { return (i.qty > 1 ? i.qty + 'x ' : '') + i.title + (i.variant ? ' (' + i.variant + ')' : ''); }).join('; '),
+        o.total, o.payment, o.status];
+    })).map(function (row) { return row.map(csvCell).join(','); });
+    downloadFile('forest-orders-' + stamp() + '.csv', 'text/csv;charset=utf-8', '\ufeff' + lines.join('\r\n'));
+  }
+
+  function exportBackup(button) {
+    button.disabled = true;
+    api(ENDPOINTS.export).then(function (data) {
+      downloadFile('forest-backup-' + stamp() + '.json', 'application/json', JSON.stringify(data, null, 2));
+      toast('Backup downloaded');
+    }).catch(fail).then(function () { button.disabled = false; });
+  }
+
+  function toolbar(count, actions) {
+    return h('div', { class: 'toolbar' }, [h('span', { class: 'toolbar-count', text: count }), h('div', { class: 'toolbar-actions' }, actions || [])]);
+  }
+
+  function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
 
   function matches(values) {
     var q = $('search').value.trim().toLowerCase();
@@ -286,7 +428,6 @@
     return h('span', { class: 'badge ' + tone, text: status });
   }
 
-  /* ---------- overview ---------- */
   views.overview = function () { return renderOverview(); };
   views.status = function () { return renderStatus(); };
   function statCard(label, value, hint, tab, tone, iconName) {
@@ -305,6 +446,48 @@
 
   function quickAction(label, iconName, onClick) {
     return h('button', { type: 'button', class: 'qa', onclick: onClick }, [h('span', { class: 'qa-ico' }, [icon(iconName)]), h('span', { text: label })]);
+  }
+
+  function barList(items, labelOf, valueOf, tone) {
+    var max = Math.max.apply(null, items.map(valueOf).concat([1]));
+    if (!items.length) return h('p', { class: 'empty', text: 'No data yet.' });
+    return h('div', { class: 'bars' }, items.map(function (item) {
+      return h('div', { class: 'bar-row' }, [
+        h('span', { class: 'bar-label', text: labelOf(item) }),
+        h('span', { class: 'bar-track' }, [h('span', { class: 'bar-fill ' + (tone ? tone(item) : ''), style: 'width:' + Math.max(3, Math.round(valueOf(item) / max * 100)) + '%' })]),
+        h('span', { class: 'bar-value', text: String(valueOf(item)) })
+      ]);
+    }));
+  }
+
+  function renderInsights() {
+    var s = state.stats;
+    if (!s) return h('div', {});
+    var periods = [['Last 24 hours', 'day'], ['Last 7 days', 'week'], ['Last 30 days', 'month'], ['All time', 'all']];
+    var kpis = h('div', { class: 'kpis' }, periods.map(function (p) {
+      return h('div', { class: 'kpi' }, [h('div', { class: 'k', text: p[0] }), h('div', { class: 'v', text: s.revenue[p[1]] }), h('div', { class: 'h', text: 'Paid and completed orders' })]);
+    }));
+    var parts = [];
+    if (s.stalePending) {
+      parts.push(h('a', { class: 'alert', href: '#orders' }, [icon('ticket'), h('span', { text: plural(s.stalePending, 'pending order') + ' waiting for more than 24 hours' })]));
+    }
+    var peak = Math.max.apply(null, s.daily.map(function (d) { return d.orders; }).concat([1]));
+    var chart = h('div', {}, [
+      h('div', { class: 'chart', role: 'img', 'aria-label': 'Orders per day, last 30 days' }, s.daily.map(function (d) {
+        return h('span', { class: 'chart-col', title: d.date + ': ' + plural(d.orders, 'order') }, [h('span', { class: 'chart-bar', style: 'height:' + (d.orders ? Math.max(6, Math.round(d.orders / peak * 100)) : 2) + '%' })]);
+      })),
+      h('div', { class: 'chart-axis' }, [h('span', { text: s.daily[0].date }), h('span', { text: s.daily[s.daily.length - 1].date })])
+    ]);
+    var tone = function (item) { return item[0] === 'Cancelled' ? 'bad' : item[0] === 'Pending' ? 'warn' : ''; };
+    var statuses = barList(Object.keys(s.byStatus).map(function (k) { return [k, s.byStatus[k]]; }), function (i) { return i[0]; }, function (i) { return i[1]; }, tone);
+    var panel = function (title, body) { return h('section', { class: 'card-panel' }, [h('div', { class: 'card-head' }, [h('h2', { text: title })]), body]); };
+    parts.push(kpis);
+    parts.push(h('div', { class: 'two-col' }, [panel('Orders, last 30 days', chart), panel('Orders by status', statuses)]));
+    parts.push(h('div', { class: 'two-col' }, [
+      panel('Top products', barList(s.topProducts, function (i) { return i.title; }, function (i) { return i.qty; })),
+      panel('Payment methods', barList(s.payments, function (i) { return i.method; }, function (i) { return i.count; }))
+    ]));
+    return h('div', { class: 'insights' }, parts);
   }
 
   function renderOverview() {
@@ -354,12 +537,17 @@
         }))
       : h('p', { class: 'empty', text: 'Tickets could not be loaded.' });
 
-    return h('div', {}, [hero, cards, h('div', { class: 'two-col' }, [panelCard('Recent orders', 'orders', recent), panelCard('Open tickets', 'tickets', tickets)])]);
+    return h('div', {}, [hero, renderInsights(), cards, h('div', { class: 'two-col' }, [panelCard('Recent orders', 'orders', recent), panelCard('Open tickets', 'tickets', tickets)])]);
   }
 
-  /* ---------- system status ---------- */
   function statusRow(name, note, badge) {
     return h('div', { class: 'row' }, [h('div', {}, [h('div', { class: 'name', text: name }), h('div', { class: 'note', text: note })]), badge]);
+  }
+
+  function backupButton() {
+    var btn = h('button', { class: 'btn', type: 'button' }, [icon('download', 'btn-ico'), h('span', { text: 'Download backup' })]);
+    btn.addEventListener('click', function () { exportBackup(btn); });
+    return btn;
   }
 
   function renderStatus() {
@@ -377,11 +565,11 @@
                 badge(waiting ? 'warn' : 'ok', waiting ? waiting + ' waiting' : 'All sent')),
       statusRow('Product management API', state.legacyProducts ? 'The server is missing /api/admin/products. Deploy the latest server/ folder.' : 'Add, edit, hide and delete products',
                 state.loaded.products ? badge(state.legacyProducts ? 'warn' : 'ok', state.legacyProducts ? 'Update needed' : 'Available') : badge('neutral', 'Unknown')),
+      statusRow('Data backup', 'Download products, orders, tickets, users and reviews as one JSON file', backupButton()),
       statusRow('Admin session', exp ? 'Expires ' + exp.toLocaleString() : 'Signed in', badge('ok', 'Secure session'))
     ]);
   }
 
-  /* ---------- orders ---------- */
   views.orders = function () { return renderOrders(); };
   function renderOrders() {
     var rows = state.data.orders.filter(function (o) {
@@ -392,10 +580,17 @@
         return h('option', { value: s, text: s });
       }));
       select.value = o.status;
-      select.addEventListener('change', function () {
-        api('/api/admin/orders/' + encodeURIComponent(o.orderId), 'PATCH', { status: select.value })
-          .then(function (u) { o.status = u.status; toast(o.orderId + ' → ' + u.status); })
+      function applyStatus(next) {
+        api('/api/admin/orders/' + encodeURIComponent(o.orderId), 'PATCH', { status: next })
+          .then(function (u) { o.status = u.status; toast(o.orderId + ' → ' + u.status); paintCounts(); })
           .catch(function (err) { select.value = o.status; fail(err); });
+      }
+      select.addEventListener('change', function () {
+        var next = select.value;
+        if (next !== 'Cancelled') { applyStatus(next); return; }
+        confirmDialog({ title: 'Cancel this order?', message: o.orderId + ' will be marked as Cancelled.', confirmLabel: 'Cancel order', cancelLabel: 'Keep order' }).then(function (yes) {
+          if (yes) applyStatus(next); else select.value = o.status;
+        });
       });
 
       var notify = h('span', { class: 'badge ' + (o.notified ? 'ok' : 'bad'), text: o.notified ? 'Discord ✓' : 'Not sent (' + (o.notifyAttempts || 0) + ')' });
@@ -418,29 +613,47 @@
         h('td', {}, o.notified ? [notify] : [notify, ' ', resend])
       ]);
     });
-    return table(['Order', 'Customer', 'Items', 'Total', 'Status', 'Discord'], rows);
+    var exportBtn = h('button', { class: 'btn', type: 'button', onclick: exportOrdersCsv }, [icon('download', 'btn-ico'), h('span', { text: 'Export CSV' })]);
+    return h('div', {}, [toolbar(plural(rows.length, 'order'), [exportBtn]), table(['Order', 'Customer', 'Items', 'Total', 'Status', 'Discord'], rows)]);
   }
 
-  /* ---------- reviews ---------- */
   views.reviews = function () { return renderReviews(); };
+  var REVIEW_ORDER = { pending: 0, approved: 1, hidden: 2 };
+  var REVIEW_TONE = { pending: 'warn', approved: 'ok', hidden: 'neutral' };
+  function reviewStatus(r) { return r.status || 'approved'; }
+
   function renderReviews() {
-    var rows = state.data.reviews.filter(function (r) { return matches([r.name, r.product, r.text]); }).map(function (r) {
-      var del = h('button', { class: 'btn danger', type: 'button', text: 'Delete' });
-      del.addEventListener('click', function () {
-        if (!confirm('Delete the review by ' + r.name + '?')) return;
-        api('/api/admin/reviews/' + encodeURIComponent(r.id), 'DELETE')
-          .then(function () { state.data.reviews = state.data.reviews.filter(function (x) { return x.id !== r.id; }); render(); toast('Review deleted'); })
+    var shown = state.data.reviews.filter(function (r) { return matches([r.name, r.product, r.text, reviewStatus(r)]); }).sort(function (a, b) {
+      return REVIEW_ORDER[reviewStatus(a)] - REVIEW_ORDER[reviewStatus(b)];
+    });
+    var rows = shown.map(function (r) {
+      var status = reviewStatus(r);
+      function setStatus(next, message) {
+        api('/api/admin/reviews/' + encodeURIComponent(r.id), 'PATCH', { status: next })
+          .then(function () { r.status = next; render(); toast(message); })
           .catch(fail);
-      });
+      }
+      var actions = [];
+      if (status !== 'approved') actions.push(h('button', { class: 'btn' + (status === 'pending' ? ' primary' : ''), type: 'button', text: status === 'pending' ? 'Approve' : 'Show', onclick: function () { setStatus('approved', 'Review published'); } }));
+      if (status !== 'hidden') actions.push(h('button', { class: 'btn', type: 'button', text: 'Hide', onclick: function () { setStatus('hidden', 'Review hidden'); } }));
+      actions.push(h('button', { class: 'btn danger', type: 'button', text: 'Delete', onclick: function () {
+        confirmDialog({ title: 'Delete this review?', message: 'The review by ' + r.name + ' will be removed permanently. Hide it instead if you may want it back.', confirmLabel: 'Delete review' }).then(function (yes) {
+          if (!yes) return;
+          api('/api/admin/reviews/' + encodeURIComponent(r.id), 'DELETE')
+            .then(function () { state.data.reviews = state.data.reviews.filter(function (x) { return x.id !== r.id; }); render(); toast('Review deleted'); })
+            .catch(fail);
+        });
+      } }));
       return h('tr', {}, [
         h('td', { text: r.name }), h('td', { text: r.product }),
-        h('td', { text: '★'.repeat(r.rating) }), h('td', { text: r.text }), h('td', {}, [del])
+        h('td', { text: '★'.repeat(r.rating) }), h('td', { text: r.text }),
+        h('td', {}, [h('span', { class: 'badge ' + REVIEW_TONE[status], text: status.charAt(0).toUpperCase() + status.slice(1) })]),
+        h('td', {}, [h('div', { class: 'actions' }, actions)])
       ]);
     });
-    return table(['Customer', 'Product', 'Rating', 'Review', ''], rows);
+    return h('div', {}, [toolbar(plural(rows.length, 'review'), []), table(['Customer', 'Product', 'Rating', 'Review', 'Status', ''], rows)]);
   }
 
-  /* ---------- support tickets ---------- */
   views.tickets = function () { return renderTickets(); };
   function renderTickets() {
     var rows = state.data.tickets.filter(function (t) { return matches([t.ticketId, t.username || '', t.subject || '', t.message || '', t.status]); }).map(function (t) {
@@ -458,33 +671,110 @@
         h('td', {}, [select])
       ]);
     });
-    return table(['Ticket', 'Customer', 'Subject / message', 'Status'], rows);
+    return h('div', {}, [toolbar(plural(rows.length, 'ticket'), []), table(['Ticket', 'Customer', 'Subject / message', 'Status'], rows)]);
   }
 
-  /* ---------- users ---------- */
   views.users = function () { return renderUsers(); };
+
+  function setBlocked(u, blocked, done) {
+    return api('/api/admin/users/block', 'POST', { discordId: u.discordId, isBlocked: blocked })
+      .then(function () { u.isBlocked = blocked; toast((u.username || u.discordId) + (blocked ? ' blocked' : ' unblocked')); if (done) done(); })
+      .catch(fail);
+  }
+
+  function toggleBlock(u, done) {
+    if (u.isBlocked) return setBlocked(u, false, done);
+    return confirmDialog({ title: 'Block this user?', message: (u.globalName || u.username || u.discordId) + ' will no longer be able to log in or place orders.', confirmLabel: 'Block user' }).then(function (yes) {
+      if (yes) return setBlocked(u, true, done);
+    });
+  }
+
   function renderUsers() {
     var rows = state.data.users.filter(function (u) { return matches([u.username || '', u.globalName || '', u.discordId]); }).map(function (u) {
       var btn = h('button', { class: 'btn' + (u.isBlocked ? '' : ' danger'), type: 'button', text: u.isBlocked ? 'Unblock' : 'Block' });
-      btn.addEventListener('click', function () {
-        api('/api/admin/users/block', 'POST', { discordId: u.discordId, isBlocked: !u.isBlocked })
-          .then(function () { u.isBlocked = !u.isBlocked; render(); toast((u.username || u.discordId) + (u.isBlocked ? ' blocked' : ' unblocked')); })
-          .catch(fail);
-      });
+      btn.addEventListener('click', function () { toggleBlock(u, render); });
+      var details = h('button', { class: 'btn', type: 'button', text: 'Details' });
+      details.addEventListener('click', function () { openUserDetail(u); });
       return h('tr', {}, [
         h('td', { text: u.globalName || u.username || '-' }), h('td', { text: u.discordId }),
         h('td', { text: u.lastLogin ? new Date(u.lastLogin).toLocaleString() : '-' }),
         h('td', {}, [h('span', { class: 'badge ' + (u.isBlocked ? 'bad' : 'ok'), text: u.isBlocked ? 'Blocked' : 'Active' })]),
-        h('td', {}, [btn])
+        h('td', {}, [h('div', { class: 'actions' }, [details, btn])])
       ]);
     });
-    return table(['User', 'Discord ID', 'Last login', 'Status', ''], rows);
+    return h('div', {}, [toolbar(plural(rows.length, 'user'), []), table(['User', 'Discord ID', 'Last login', 'Status', ''], rows)]);
   }
 
-  /* ---------- module API (admin-products.js plugs in here) ---------- */
+  function openUserDetail(u) {
+    var body = h('div', { class: 'dlg-body' }, [h('p', { class: 'empty', text: 'Loading…' })]);
+    var close = h('button', { type: 'button', class: 'btn', text: 'Close' });
+    var actions = h('div', { class: 'dlg-actions' }, [close]);
+    var box = h('div', { class: 'dlg wide', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'dlg-title' }, [
+      h('h2', { id: 'dlg-title', text: u.globalName || u.username || u.discordId }), body, actions
+    ]);
+    var overlay = h('div', { class: 'dlg-overlay' }, [box]);
+    var previous = document.activeElement;
+    function dismiss() {
+      document.removeEventListener('keydown', onKey);
+      overlay.remove();
+      if (previous && previous.focus) previous.focus();
+    }
+    function onKey(e) { if (e.key === 'Escape') dismiss(); }
+    close.addEventListener('click', dismiss);
+    overlay.addEventListener('click', function (e) { if (e.target === overlay) dismiss(); });
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(overlay);
+    close.focus();
+
+    api('/api/admin/users/' + encodeURIComponent(u.discordId)).then(function (d) {
+      var blockBtn = h('button', { type: 'button', class: 'btn' + (d.user.isBlocked ? '' : ' danger'), text: d.user.isBlocked ? 'Unblock' : 'Block' });
+      blockBtn.addEventListener('click', function () {
+        toggleBlock(u, function () { d.user.isBlocked = u.isBlocked; dismiss(); render(); });
+      });
+      actions.replaceChildren(blockBtn, close);
+      var facts = [['Discord ID', d.user.discordId], ['Username', d.user.username || '-'], ['Last login', d.user.lastLogin ? new Date(d.user.lastLogin).toLocaleString() : '-']];
+      var kpis = [['Orders', String(d.orders.length)], ['Total spent', d.spent], ['Tickets', String(d.tickets.length)], ['Reviews', String(d.reviews)]];
+      var orderRows = d.orders.slice(0, 10).map(function (o) {
+        return h('tr', {}, [h('td', {}, [h('strong', { text: o.orderId }), h('div', { class: 'muted', text: new Date(o.date).toLocaleDateString() })]), h('td', { class: 'nowrap', text: o.total }), h('td', {}, [statusBadge(o.status)])]);
+      });
+      var ticketRows = d.tickets.slice(0, 10).map(function (t) {
+        return h('tr', {}, [h('td', {}, [h('strong', { text: t.ticketId })]), h('td', { text: t.subject }), h('td', {}, [statusBadge(t.status)])]);
+      });
+      body.replaceChildren(
+        h('div', { class: 'facts' }, facts.map(function (f) { return h('div', {}, [h('span', { class: 'muted', text: f[0] }), h('strong', { text: f[1] })]); }).concat([h('div', {}, [h('span', { class: 'muted', text: 'Status' }), h('span', { class: 'badge ' + (d.user.isBlocked ? 'bad' : 'ok'), text: d.user.isBlocked ? 'Blocked' : 'Active' })])])),
+        h('div', { class: 'kpis' }, kpis.map(function (k) { return h('div', { class: 'kpi' }, [h('div', { class: 'k', text: k[0] }), h('div', { class: 'v', text: k[1] })]); })),
+        h('h3', { text: 'Recent orders' }), table(['Order', 'Total', 'Status'], orderRows),
+        h('h3', { text: 'Support tickets' }), table(['Ticket', 'Subject', 'Status'], ticketRows)
+      );
+    }).catch(function (err) {
+      body.replaceChildren(h('p', { class: 'empty', text: 'Could not load this user.' }));
+      fail(err);
+    });
+  }
+
+  views.activity = function () { return renderActivity(); };
+  var ACTION_LABELS = {
+    login: ['Admin login', 'ok'], login_failed: ['Failed login', 'bad'], export: ['Backup exported', 'neutral'],
+    product_create: ['Product created', 'ok'], product_update: ['Product updated', 'neutral'], product_edit: ['Product edited', 'neutral'], product_delete: ['Product deleted', 'bad'],
+    hot_offers_update: ['Hot offers updated', 'neutral'], order_status: ['Order status changed', 'warn'], order_resend: ['Order notification resent', 'neutral'],
+    review_approved: ['Review approved', 'ok'], review_hidden: ['Review hidden', 'warn'], review_pending: ['Review set to pending', 'warn'], review_delete: ['Review deleted', 'bad'],
+    ticket_status: ['Ticket status changed', 'neutral'], user_block: ['User blocked', 'bad'], user_unblock: ['User unblocked', 'ok']
+  };
+
+  function renderActivity() {
+    var rows = state.data.activity.filter(function (a) { return matches([a.action, (ACTION_LABELS[a.action] || [''])[0], a.target || '', a.detail || '', a.ip || '']); }).map(function (a) {
+      var label = ACTION_LABELS[a.action] || [a.action, 'neutral'];
+      return h('tr', {}, [
+        h('td', { class: 'nowrap', text: new Date(a.date).toLocaleString() }),
+        h('td', {}, [h('span', { class: 'badge ' + label[1], text: label[0] })]),
+        h('td', { text: a.target || '-' }), h('td', { class: 'wrap', text: a.detail || '-' }), h('td', { class: 'nowrap', text: a.ip || '-' })
+      ]);
+    });
+    return h('div', {}, [toolbar('Last ' + plural(rows.length, 'action'), []), table(['Time', 'Action', 'Target', 'Detail', 'IP'], rows)]);
+  }
+
   var pendingAction = null;
 
-  // Go to a section, optionally asking it to run an action once it has rendered.
   function navigate(tab, action) {
     pendingAction = action || null;
     if (location.hash === '#' + tab) go(tab); else location.hash = '#' + tab;
@@ -492,12 +782,11 @@
 
   window.ForestAdmin = {
     h: h, icon: icon, api: api, toast: toast, fail: fail, state: state, views: views,
-    table: table, matches: matches, statusBadge: statusBadge, navigate: navigate,
+    table: table, matches: matches, statusBadge: statusBadge, navigate: navigate, confirm: confirmDialog,
     refresh: render, repaint: paintCounts,
     takeAction: function () { var a = pendingAction; pendingAction = null; return a; }
   };
 
-  /* ---------- boot ---------- */
   if (token()) {
     api('/api/admin/verify').then(showApp).catch(function () {});
   }

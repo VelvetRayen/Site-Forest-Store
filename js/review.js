@@ -1,4 +1,3 @@
-/* ---------- background particles ---------- */
 const canvas = document.getElementById('particles-canvas');
 const ctx = canvas.getContext('2d');
 let particlesArray = [];
@@ -58,7 +57,6 @@ function animateParticles() {
 }
 animateParticles();
 
-/* ---------- reviews list ---------- */
 let allReviews = [];
 let reviewsError = false;
 
@@ -181,7 +179,6 @@ document.getElementById('reviews-pagination').addEventListener('click', e => {
   changeReviewPage(parseInt(btn.getAttribute('data-page'), 10));
 });
 
-/* ---------- review form ---------- */
 let currentSelectedStars = 5;
 const starIcons = document.querySelectorAll('#star-selector i');
 
@@ -237,10 +234,9 @@ async function submitNewReview(e) {
 
   reviewPage = 1;
   await loadReviews();
-  showToast("Thank you for your feedback!", "Your review has been published successfully.");
+  showToast("Thank you for your feedback!", "Your review was submitted and will appear once it is approved.");
 }
 
-/* ---------- toast ---------- */
 let toastTimer = null;
 function showToast(title, description) {
   let toast = document.getElementById('review-toast');
@@ -261,12 +257,10 @@ function showToast(title, description) {
   toastTimer = setTimeout(() => toast.classList.remove('show'), 5000);
 }
 
-/* ---------- startup ---------- */
 loadReviews();
 Auth.render();
 if (window.lucide) lucide.createIcons();
 
-/* ---------- mobile menu and quick-access menu ---------- */
 const menuBtn = document.getElementById('menu-btn');
 const mobileMenu = document.getElementById('mobile-menu');
 let menuOpen = false;

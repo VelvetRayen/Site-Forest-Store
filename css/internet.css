@@ -107,8 +107,6 @@ a { text-decoration: none; color: inherit; }
     gap: 12px;
   }
 
-
-
 .server-name { font-weight: 800; font-size: 22px; color: #ffffff; letter-spacing: -0.02em; }
 
 .nav-links-wrapper { display: flex; align-items: center; gap: 6px; }

@@ -27,3 +27,8 @@
   .server-logo-slot { transition: none; }
   .brand-link:hover .server-logo-slot { transform: none; }
 }
+
+#discord-auth-container>a {
+  padding: 10px 20px;
+  border-radius: 10px;
+}

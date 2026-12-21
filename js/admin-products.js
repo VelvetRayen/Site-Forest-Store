@@ -4,7 +4,6 @@
   var A = window.ForestAdmin;
   var h = A.h, icon = A.icon, state = A.state;
 
-  /* ---------- constants (keep in sync with server/pricing.js) ---------- */
   var CATEGORIES = [['discord', 'Discord'], ['gaming', 'Gaming & Top-Ups'], ['media', 'Social Media'], ['subs', 'Subscriptions'], ['app', 'Recharge App']];
   var SUBCATEGORIES = [['', 'None'], ['server', 'Server'], ['profile', 'Profile']];
   var STATUS_FILTERS = [['all', 'All statuses'], ['in', 'In stock'], ['out', 'Out of stock'], ['visible', 'Visible'], ['hidden', 'Hidden']];
@@ -21,7 +20,6 @@
   var filters = { category: 'all', status: 'all' };
   var FIELD_ORDER = ['title', 'id', 'category', 'badge', 'desc', 'features', 'image', 'icon', 'price'];
 
-  /* ---------- helpers ---------- */
   function slugify(text) {
     return String(text || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '');
@@ -38,7 +36,6 @@
     return (cents ? whole + '.' + ('0' + cents).slice(-2) : String(whole)) + ' TND';
   }
 
-  // Same rule as the server: the store card shows the cheapest variant as "From X".
   function startingLabel(rows) {
     var valid = rows.filter(function (r) { return PRICE_RE.test(r.price) && toMinor(r.price) > 0; });
     if (!valid.length) return '';
@@ -75,7 +72,6 @@
     return h('button', { type: 'button', class: 'icon-action' + (extraClass ? ' ' + extraClass : ''), title: label, 'aria-label': label, onclick: onClick }, [icon(name)]);
   }
 
-  /* ---------- list ---------- */
   function productsView() {
     var wrap = h('div', { class: 'pm' });
     var stats = h('div', { class: 'pm-stats' });
@@ -193,7 +189,6 @@
     ]);
   }
 
-  /* ---------- quick actions ---------- */
   function patch(p, body, message, control) {
     if (control) control.disabled = true;
     A.api('/api/admin/products/' + encodeURIComponent(p.id), 'PATCH', body)
@@ -202,18 +197,19 @@
   }
 
   function remove(p, control) {
-    if (!window.confirm('Delete "' + p.title + '" permanently?\nThis cannot be undone. Hide it instead if you may want it back.')) return;
-    control.disabled = true;
-    A.api('/api/admin/products/' + encodeURIComponent(p.id), 'DELETE')
-      .then(function () {
-        state.data.products = state.data.products.filter(function (x) { return x.id !== p.id; });
-        A.toast(p.title + ' deleted');
-        A.refresh();
-      })
-      .catch(function (err) { control.disabled = false; A.fail(err); });
+    A.confirm({ title: 'Delete "' + p.title + '" permanently?', message: 'This cannot be undone. Hide it instead if you may want it back.', confirmLabel: 'Delete product' }).then(function (yes) {
+      if (!yes) return;
+      control.disabled = true;
+      A.api('/api/admin/products/' + encodeURIComponent(p.id), 'DELETE')
+        .then(function () {
+          state.data.products = state.data.products.filter(function (x) { return x.id !== p.id; });
+          A.toast(p.title + ' deleted');
+          A.refresh();
+        })
+        .catch(function (err) { control.disabled = false; A.fail(err); });
+    });
   }
 
-  // The copy starts hidden so it can be reviewed before customers see it.
   function duplicate(p) {
     var hasVariants = (p.variants || []).length > 0;
     var copy = {
@@ -230,7 +226,6 @@
     }).catch(A.fail);
   }
 
-  /* ---------- editor drawer ---------- */
   function openEditor(product) {
     var isNew = !product;
     var opener = document.activeElement;
@@ -280,7 +275,6 @@
       ]) };
     }
 
-    /* basics */
     var title = control('title', { maxlength: '120', placeholder: 'e.g. Netflix Premium' });
     title.value = p.title;
     var id = control('id', { placeholder: 'auto-generated from the name' });
@@ -298,7 +292,6 @@
     var features = h('textarea', { id: 'pm-features', rows: '4', placeholder: 'One feature per line\nInstant delivery\nWarranty included' });
     features.value = (p.features || []).join('\n');
 
-    /* media */
     var image = control('image', { type: 'url', placeholder: 'https://… or assets/img/…' });
     image.value = p.image || '';
     var iconInput = control('icon', { list: 'pm-icons', placeholder: 'e.g. gamepad-2' });
@@ -307,7 +300,6 @@
     var previewMsg = h('span', { class: 'muted' });
     var preview = h('div', { class: 'img-preview' }, [h('div', { class: 'img-frame' }, [icon('image'), previewImg]), previewMsg]);
 
-    /* pricing */
     var singleMode = h('input', { type: 'radio', name: 'pm-mode', id: 'pm-mode-single', value: 'single' });
     var variantMode = h('input', { type: 'radio', name: 'pm-mode', id: 'pm-mode-variants', value: 'variants' });
     var hasVariants = (p.variants || []).length > 0;
@@ -319,7 +311,6 @@
     var variantNote = h('p', { class: 'field-error' });
     var variantSummary = h('p', { class: 'field-hint summary' });
 
-    /* availability */
     var stockSwitch = switchRow('stock', 'In stock', 'Customers can order it when this is on', p.inStock !== false);
     var visibleSwitch = switchRow('visible', 'Visible in store', 'Turn off to hide it without deleting', p.visible !== false);
 
@@ -349,7 +340,6 @@
     }
     (p.variants || []).forEach(addVariant);
 
-    /* sections */
     function section(titleText, children) { return h('fieldset', { class: 'fgroup' }, [h('legend', { text: titleText }), h('div', { class: 'fgrid' }, children)]); }
 
     var pricingMode = h('div', { class: 'wide' }, [h('div', { class: 'segmented', role: 'radiogroup', 'aria-label': 'Pricing type' }, [
@@ -391,7 +381,6 @@
     drawer.appendChild(h('div', { class: 'pm-body' }, [banner, form]));
     drawer.appendChild(h('footer', { class: 'pm-foot' }, [h('button', { type: 'button', class: 'btn', onclick: function () { close(); }, text: 'Cancel' }), saveBtn]));
 
-    /* values + validation */
     function text(el) { return el.value.replace(/\s+/g, ' ').trim(); }
     function mode() { return variantMode.checked ? 'variants' : 'single'; }
 
@@ -489,7 +478,6 @@
     previewImg.addEventListener('load', function () { previewImg.hidden = false; previewMsg.textContent = ''; });
     previewImg.addEventListener('error', function () { previewImg.hidden = true; previewMsg.textContent = 'This image could not be loaded. Check the link.'; });
 
-    /* wiring */
     FIELD_ORDER.forEach(function (name) {
       var input = fields[name].input;
       input.addEventListener('input', function () { touched[name] = true; paint(validate(collect()), false); });
@@ -546,7 +534,6 @@
       });
     });
 
-    /* open / close */
     var snapshot;
     function isDirty() { return JSON.stringify(collect()) !== snapshot; }
 
@@ -561,7 +548,10 @@
     }
 
     function close(force) {
-      if (!force && isDirty() && !window.confirm('Discard your changes?')) return;
+      if (!force && isDirty()) {
+        A.confirm({ title: 'Discard your changes?', message: 'Your edits to this product have not been saved.', confirmLabel: 'Discard changes', cancelLabel: 'Keep editing' }).then(function (yes) { if (yes) close(true); });
+        return;
+      }
       document.removeEventListener('keydown', onKey);
       overlay.classList.remove('open');
       drawer.classList.remove('open');

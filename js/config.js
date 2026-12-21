@@ -1,9 +1,6 @@
-// Single source of truth for the site's contact details, API location and Discord settings.
-// oauthRedirectUri: leave empty to use <site>/login. Whatever is used must be listed under
-// OAuth2 > Redirects in the Discord Developer Portal (add <site>/login and <site>/login.html).
 window.FOREST_CONFIG = {
   apiBaseUrl: 'https://forest-store-api.onrender.com',
-  discordInvite: 'https://discord.gg/akJzbRqeK',
+  discordInvite: 'https://discord.gg/Zh6n2mQDh7',
   discordClientId: '1553131920823689226',
   oauthRedirectUri: '',
   phone: '+216 27966681',

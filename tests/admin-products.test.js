@@ -66,10 +66,12 @@ const closeDrawer = async () => { t.doc.fire('keydown', { key: 'Escape' }); awai
   assert.deepStrictEqual(last(), { path: '/api/admin/products/pubg', method: 'PATCH', body: { inStock: true } });
   console.log('  ok   hide/show + stock toggle send PATCH');
 
-  t.confirmState.answer = false; const before = t.calls.length;
+  const before = t.calls.length;
   button(rowFor('Secret Bot'), 'Delete').click(); await t.tick();
-  assert.strictEqual(t.calls.length, before, 'cancelled delete sends nothing'); assert.match(t.confirmState.asked[0], /Delete "Secret Bot" permanently/);
-  t.confirmState.answer = true; button(rowFor('Secret Bot'), 'Delete').click(); await t.tick();
+  assert.match(t.dialog().textContent, /Delete "Secret Bot" permanently/);
+  await t.answer('Cancel');
+  assert.strictEqual(t.calls.length, before, 'cancelled delete sends nothing'); assert.strictEqual(t.dialog(), null);
+  button(rowFor('Secret Bot'), 'Delete').click(); await t.tick(); await t.answer('Delete product');
   assert.deepStrictEqual(last(), { path: '/api/admin/products/secret', method: 'DELETE', body: undefined }); assert.strictEqual(rows().length, 2);
   console.log('  ok   delete asks for confirmation');
 
@@ -168,9 +170,10 @@ const closeDrawer = async () => { t.doc.fire('keydown', { key: 'Escape' }); awai
   await submit(); assert.ok(errorsShown().includes('This ID is already used by another product.')); assert.ok(El.active === drawerEl('pm-id'), 'focus target');
   assert.strictEqual(button(t.drawer(), 'Create product').disabled, false, 'save button usable again');
   type(drawerEl('pm-id'), 'pubg'); assert.ok(errorsShown().includes('This ID is already used by another product.'), 'duplicate id caught before sending');
-  t.confirmState.answer = false; t.confirmState.asked.length = 0; t.doc.fire('keydown', { key: 'Escape' }); await t.tick(260);
-  assert.ok(t.drawer(), 'unsaved changes keep the drawer open'); assert.match(t.confirmState.asked[0], /Discard/);
-  t.confirmState.answer = true; t.doc.fire('keydown', { key: 'Escape' }); await t.tick(260); assert.strictEqual(t.drawer(), null);
+  t.doc.fire('keydown', { key: 'Escape' }); await t.tick(260);
+  assert.ok(t.drawer(), 'unsaved changes keep the drawer open'); assert.match(t.dialog().textContent, /Discard/);
+  await t.answer('Keep editing'); assert.ok(t.drawer());
+  t.doc.fire('keydown', { key: 'Escape' }); await t.tick(); await t.answer('Discard changes'); await t.tick(260); assert.strictEqual(t.drawer(), null);
   console.log('  ok   duplicate ID handling + discard-changes guard');
 
   /* ---- keyboard focus trap ---- */

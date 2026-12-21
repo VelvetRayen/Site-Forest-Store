@@ -39,6 +39,7 @@ function makeModel(name) {
     static async countDocuments() { return rows.length; }
     static async deleteOne(filter) { const i = rows.findIndex(r => matches(r, filter)); if (i > -1) rows.splice(i, 1); return { deletedCount: i > -1 ? 1 : 0 }; }
     static async deleteMany() { rows.length = 0; return {}; }
+    static async findOneAndUpdate(filter, update) { const row = rows.find(r => matches(r, filter)); if (!row) return null; Object.assign(row, update); return Object.assign({}, row); }
   };
 }
 function wrapRow(r) {
@@ -65,6 +66,7 @@ const fakes = {
   mongoose: {
     connect: () => Promise.resolve(),
     connection: { readyState: 1 },
+    isValidObjectId: () => true,
     Schema: class { constructor() {} index() {} },
     model: name => makeModel(name)
   }
@@ -157,4 +159,78 @@ test('delete removes the product and 404s afterwards', async () => {
   assert.strictEqual((await call('DELETE', '/api/admin/products/:id', { params: { id: 'spotify-premium' } })).statusCode, 200);
   assert.strictEqual((await call('DELETE', '/api/admin/products/:id', { params: { id: 'spotify-premium' } })).statusCode, 404);
   assert.ok(!(await call('GET', '/api/admin/products')).body.some(p => p.id === 'spotify-premium'));
+});
+
+const iso = days => new Date(Date.now() - days * 86400000).toISOString();
+
+test('stats: revenue counts Paid and Completed orders per currency, plus charts and alerts', async () => {
+  stores.Order.push(
+    { orderId: '#1', status: 'Completed', total: '$10.00', payment: 'D17', createdAt: iso(0), items: [{ title: 'Bot', qty: 2 }] },
+    { orderId: '#2', status: 'Paid', total: '15 TND + $5.00', payment: 'Binance', createdAt: iso(3), items: [{ title: 'Bot', qty: 1 }, { title: 'Nitro', qty: 1 }] },
+    { orderId: '#3', status: 'Pending', total: '$99.00', payment: 'D17', createdAt: iso(2), items: [{ title: 'Nitro', qty: 1 }] },
+    { orderId: '#4', status: 'Cancelled', total: '$50.00', payment: 'D17', createdAt: iso(1), items: [{ title: 'Bot', qty: 9 }] }
+  );
+  const res = await call('GET', '/api/admin/stats');
+  const s = res.body;
+  assert.strictEqual(s.totalOrders, 4);
+  assert.deepStrictEqual(s.byStatus, { Pending: 1, Paid: 1, Completed: 1, Cancelled: 1 });
+  assert.strictEqual(s.revenue.day, '$10.00');
+  assert.strictEqual(s.revenue.week, '$15.00 + 15 TND');
+  assert.strictEqual(s.stalePending, 1);
+  assert.strictEqual(s.daily.length, 30);
+  assert.strictEqual(s.daily.reduce((n, d) => n + d.orders, 0), 3);
+  assert.deepStrictEqual(s.topProducts[0], { title: 'Bot', qty: 3 });
+  assert.deepStrictEqual(s.payments[0], { method: 'D17', count: 2 });
+  assert.strictEqual((await call('GET', '/api/admin/stats', { token: null })).statusCode, 401);
+});
+
+test('pulse returns the live counters', async () => {
+  const res = await call('GET', '/api/admin/pulse');
+  assert.deepStrictEqual(Object.keys(res.body).sort(), ['openTickets', 'orders', 'pendingOrders', 'pendingReviews', 'tickets']);
+  assert.strictEqual((await call('GET', '/api/admin/pulse', { token: null })).statusCode, 401);
+});
+
+test('reviews moderation: legacy reviews read as approved, status can be changed, invalid status refused', async () => {
+  stores.Review.push({ _id: 'r1', name: 'Old', product: 'P', text: 'legacy review', rating: 5, createdAt: iso(5) },
+    { _id: 'r2', name: 'New', product: 'P', text: 'fresh review', rating: 4, status: 'pending', createdAt: iso(1) });
+  const list = (await call('GET', '/api/admin/reviews')).body;
+  assert.strictEqual(list.find(r => r.id === 'r1').status, 'approved');
+  assert.strictEqual(list.find(r => r.id === 'r2').status, 'pending');
+  assert.strictEqual((await call('PATCH', '/api/admin/reviews/:id', { params: { id: 'r2' }, body: { status: 'nope' } })).statusCode, 400);
+  const ok = await call('PATCH', '/api/admin/reviews/:id', { params: { id: 'r2' }, body: { status: 'approved' } });
+  assert.deepStrictEqual(ok.body, { id: 'r2', status: 'approved' });
+  assert.strictEqual((await call('PATCH', '/api/admin/reviews/:id', { params: { id: 'missing' }, body: { status: 'hidden' } })).statusCode, 404);
+  assert.strictEqual((await call('GET', '/api/admin/reviews', { token: null })).statusCode, 401);
+});
+
+test('audit log records admin actions and is readable newest first', async () => {
+  const before = stores.AuditLog.length;
+  await call('PATCH', '/api/admin/reviews/:id', { params: { id: 'r2' }, body: { status: 'hidden' } });
+  assert.strictEqual(stores.AuditLog.length, before + 1);
+  assert.strictEqual(stores.AuditLog[before].action, 'review_hidden');
+  assert.strictEqual(stores.AuditLog[before].ip, '1.1.1.1');
+  const res = await call('GET', '/api/admin/audit');
+  assert.ok(Array.isArray(res.body) && res.body.some(r => r.action === 'review_hidden'));
+  assert.strictEqual((await call('GET', '/api/admin/audit', { token: null })).statusCode, 401);
+});
+
+test('user detail returns the profile, orders, tickets and total spent', async () => {
+  stores.User.push({ discordId: 'u1', username: 'alice', globalName: 'Alice', lastLogin: iso(1), isBlocked: false });
+  stores.Order.push({ orderId: '#9', userId: 'u1', status: 'Completed', total: '$7.00', createdAt: iso(1), items: [] });
+  stores.Ticket.push({ ticketId: 'TCK-9', userId: 'u1', subject: 'Hi', status: 'Open', createdAt: iso(1) });
+  const res = await call('GET', '/api/admin/users/:discordId', { params: { discordId: 'u1' } });
+  assert.strictEqual(res.body.user.username, 'alice');
+  assert.strictEqual(res.body.orders.length, 1);
+  assert.strictEqual(res.body.tickets[0].ticketId, 'TCK-9');
+  assert.strictEqual(res.body.spent, '$7.00');
+  assert.strictEqual((await call('GET', '/api/admin/users/:discordId', { params: { discordId: 'nobody' } })).statusCode, 404);
+});
+
+test('export returns every collection and is itself audited', async () => {
+  const before = stores.AuditLog.length;
+  const res = await call('GET', '/api/admin/export');
+  assert.deepStrictEqual(Object.keys(res.body).sort(), ['exportedAt', 'hotOffers', 'orders', 'products', 'reviews', 'tickets', 'users']);
+  assert.ok(res.body.orders.length >= 5 && res.body.users.length >= 1);
+  assert.strictEqual(stores.AuditLog[before].action, 'export');
+  assert.strictEqual((await call('GET', '/api/admin/export', { token: null })).statusCode, 401);
 });

@@ -1,4 +1,3 @@
-/* ---------- background particles ---------- */
 const canvas = document.getElementById('particles-canvas');
 const ctx = canvas.getContext('2d');
 let particlesArray = [];
@@ -60,8 +59,6 @@ animateParticles();
 
 document.getElementById('year').textContent = new Date().getFullYear();
 
-
-/* ---------- navbar and mobile menu ---------- */
 const navbar = document.getElementById('navbar');
 window.addEventListener('scroll', () => {
   if (window.scrollY > 50) navbar.classList.add('scrolled');
@@ -105,7 +102,6 @@ if (quickBtn && quickMenu) {
   });
 }
 
-/* ---------- translations (English / Arabic) ---------- */
 const translations = {
   en: {
     "nav-home": "Home",
@@ -177,7 +173,6 @@ const translations = {
   }
 };
 
-/* ---------- language ---------- */
 let currentLang = ['en', 'ar'].includes(localStorage.getItem('forest_lang')) ? localStorage.getItem('forest_lang') : (localStorage.getItem('site_lang') === 'ar' ? 'ar' : 'en');
 
 function initLanguage() {
@@ -217,7 +212,6 @@ function applyLanguage(lang) {
   if (window.lucide) lucide.createIcons();
 }
 
-/* ---------- FAQ list ---------- */
 function renderFaqs(faqArray) {
   const faqList = document.getElementById('faq-list');
   if (!faqList) return;
@@ -247,7 +241,6 @@ function toggleFaq(i) {
   }
 }
 
-/* ---------- startup ---------- */
 if (window.lucide) lucide.createIcons();
 Auth.render();
 initLanguage();

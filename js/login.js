@@ -1,4 +1,3 @@
-/* ---------- background particles ---------- */
 const canvas = document.getElementById('particles-canvas');
 const ctx = canvas.getContext('2d');
 let particlesArray = [];
@@ -57,29 +56,24 @@ function animateParticles() {
 }
 animateParticles();
 
-/* ---------- footer year ---------- */
 document.getElementById('year').textContent = new Date().getFullYear();
 
 if (window.lucide) lucide.createIcons();
 
-/* ---------- Discord login (logic lives in auth.js) ---------- */
 document.getElementById('discord-login-btn').addEventListener('click', () => Auth.startDiscordLogin());
 
 (function handleLoginPage() {
   const ui = { info: m => showToast(m, 'info'), error: m => showToast(m, 'error'), success: m => showToast(m, 'success') };
 
-  // Returning from Discord: verify, create the session, then go back to the page the visitor came from.
   if (Auth.hasOAuthCallback()) {
     Auth.completeDiscordLogin(ui).then(result => {
       if (result && result.ok) setTimeout(() => window.location.replace(result.next), 1500);
     });
     return;
   }
-  // Already signed in: nothing to do here.
   if (Auth.isLoggedIn()) window.location.replace(Auth.nextFromContext());
 })();
 
-/* ---------- toast ---------- */
 function showToast(message, type = 'success') {
   const toast = document.getElementById('toast');
   const toastTitle = document.getElementById('toast-title');

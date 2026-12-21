@@ -374,35 +374,6 @@ html.cart-open {
   border-color: rgba(38, 239, 0, 0.5);
 }
 
-.btn-cart-add {
-  position: absolute;
-  bottom: 12px;
-  inset-inline-end: 16px;
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 42px;
-  height: 42px;
-  background: rgba(0, 255, 82, 0.12);
-  border: 1px solid rgba(0, 255, 82, 0.3);
-  border-radius: 12px;
-  color: var(--green-a, #00ff52);
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.btn-cart-add:hover:not(:disabled) {
-  background: rgba(0, 255, 82, 0.25);
-  transform: translateY(-2px);
-  box-shadow: 0 0 15px rgba(0, 255, 82, 0.3);
-}
-
-.btn-cart-add:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
 @keyframes cartBump {
   0% { transform: scale(1); }
   40% { transform: scale(1.18); }
@@ -437,7 +408,6 @@ html.cart-open {
   }
 }
 
-/* Cart/availability notice (shown on every page) */
 .cart-toast {
   position: fixed; bottom: 20px; inset-inline-end: 20px; z-index: 2600;
   max-width: min(380px, calc(100vw - 40px));
@@ -452,5 +422,4 @@ html.cart-open {
 .cart-toast-body { color: #d1d5db; font-size: 12.5px; line-height: 1.5; }
 @media (prefers-reduced-motion: reduce) { .cart-toast { transition: none; } }
 
-/* Visible keyboard focus everywhere the cart stylesheet is loaded */
 :focus-visible { outline: 2px solid var(--green-a, #00ff52); outline-offset: 2px; }

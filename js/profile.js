@@ -1,4 +1,3 @@
-/* ---------- session and helpers ---------- */
 const user = Auth.getUser();
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -19,11 +18,16 @@ function statusClass(st) {
   if (/(cancel|refus|fail|reject)/.test(st)) return 'bad';
   return 'warn';
 }
+const TRACK_STEPS = ['Pending', 'Paid', 'Completed'];
+function tracker(status) {
+  if (status === 'Cancelled') return '<div class="trk"><span class="trk-step bad">Cancelled</span></div>';
+  const at = Math.max(0, TRACK_STEPS.indexOf(status));
+  return '<div class="trk">' + TRACK_STEPS.map((s, i) => `<span class="trk-step${i <= at ? ' on' : ''}">${s}</span>`).join('') + '</div>';
+}
 function localInvoices() {
   try { return JSON.parse(localStorage.getItem('forest_invoices')) || {}; } catch (e) { return {}; }
 }
 
-/* ---------- orders ---------- */
 async function loadOrders() {
   let res;
   try { res = await Auth.request('/api/orders/mine'); } catch (e) { return null; }
@@ -55,14 +59,14 @@ function renderOrders() {
   icons();
 }
 
-/* ---------- invoice modal ---------- */
 const modal = $('invoice-modal');
 function openInvoice(o) {
   $('invoice-body').innerHTML = `
     <div class="inv-head">
-      <div class="inv-brand"><img src="assets/img/logo.png" alt="" onerror="this.style.display='none'">Forest Store</div>
+      <div class="inv-brand"><img src="assets/img/logo.png" alt="" loading="lazy" onerror="this.style.display='none'">Forest Store</div>
       <div class="inv-meta"><h3>INVOICE</h3><span>${esc(o.id)}</span><span>${esc(o.date)}</span></div>
     </div>
+    ${tracker(o.status)}
     <div class="inv-grid">
       <div><small>BILLED TO</small><b>${esc(user.name)}</b><span>${esc(o.email)}</span><span>Discord ID: ${esc(user.discordId)}</span></div>
       <div><small>PAYMENT</small><b>${esc(o.payment)}</b><span><span class="badge ${statusClass(o.status)}">${esc(o.status)}</span></span></div>
@@ -84,8 +88,6 @@ function closeInvoice() {
   document.body.style.overflow = '';
 }
 
-/* ---------- support tickets ---------- */
-// Tickets go to the server (stored + sent to the support Discord channel), not just this browser.
 async function submitTicket(e) {
   e.preventDefault();
   const subject = $('ticket-subject').value.trim(), message = $('ticket-message').value.trim();
@@ -105,7 +107,6 @@ async function submitTicket(e) {
   }
 }
 
-/* ---------- init ---------- */
 function init() {
   $('user-profile-name').textContent = user.name;
   $('user-email').textContent = user.email || '';
@@ -124,6 +125,11 @@ function init() {
     }
     orders = list; renderOrders();
   });
+  setInterval(async () => {
+    if (document.hidden) return;
+    const list = await loadOrders();
+    if (list) { orders = list; renderOrders(); }
+  }, 30000);
   $('user-orders-body').addEventListener('click', e => {
     const b = e.target.closest('.btn-invoice'); if (b) openInvoice(orders[+b.dataset.i]);
   });

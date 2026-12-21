@@ -19,7 +19,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+  <script src="https://unpkg.com/lucide@1.85.0/dist/umd/lucide.js"></script>
 
 <link rel="stylesheet" href="css/internet.css">
 <link rel="stylesheet" href="css/cart.css">
@@ -58,7 +58,7 @@
           <i data-lucide="globe" style="width:16px; height:16px;"></i>
           <span id="lang-text">AR</span>
         </button>
-        <a href="https://discord.gg/akJzbRqeK" class="discord-link btn-primary" target="_blank" rel="noopener noreferrer" style="display:flex; align-items:center; gap:8px; padding:10px 20px; border-radius:10px;">
+        <a href="https://discord.gg/Zh6n2mQDh7" class="discord-link btn-primary" target="_blank" rel="noopener noreferrer" style="display:flex; align-items:center; gap:8px; padding:10px 20px; border-radius:10px;">
           <i data-lucide="external-link" style="width:18px; height:18px;"></i>
           <span data-en="Join Now" data-ar="انضم إلينا">Join Now</span>
         </a>
@@ -81,7 +81,7 @@
       <a href="/store" class="nav-link active" data-en="Store" data-ar="المتجر" style="padding:10px 0;">Store</a>
       <a href="/review" class="nav-link" data-en="Reviews" data-ar="التقييمات" style="padding:10px 0;">Reviews</a>
       <a href="/faq" class="nav-link" data-en="FAQ" data-ar="الأسئلة" style="padding:10px 0;">FAQ</a>
-      <a href="https://discord.gg/akJzbRqeK" class="discord-link btn-primary" target="_blank" rel="noopener noreferrer" style="margin-top:16px; display:flex; justify-content:center; align-items:center; gap:8px; padding:12px; border-radius:10px;">
+      <a href="https://discord.gg/Zh6n2mQDh7" class="discord-link btn-primary" target="_blank" rel="noopener noreferrer" style="margin-top:16px; display:flex; justify-content:center; align-items:center; gap:8px; padding:12px; border-radius:10px;">
         <i data-lucide="external-link" style="width:18px; height:18px;"></i>
         <span data-en="Join Now" data-ar="انضم إلينا">Join Now</span>
       </a>
@@ -106,6 +106,11 @@
         <p style="color: #9ca3af; font-size: 15px;" data-en="Profitez du haut débit au meilleur prix" data-ar="استمتع بالإنترنت العالي السرعة بأفضل الأسعار">Profitez du haut débit au meilleur prix</p>
       </div>
 
+      <div style="max-width: 420px; margin: 0 auto 32px;">
+        <label for="forfait-number" style="display:block; margin-bottom:8px; font-size:13px; font-weight:700; color:#9ca3af;" data-en="Numéro à recharger" data-ar="الرقم المراد شحنه">Numéro à recharger</label>
+        <input id="forfait-number" class="form-input" type="tel" inputmode="numeric" autocomplete="tel" placeholder="e.g. 27966681" data-en-placeholder="e.g. 27966681" data-ar-placeholder="مثال: 27966681">
+      </div>
+
       <div class="packages-grid">
 
         <div class="package-card">
@@ -125,7 +130,7 @@
           </div>
           <div>
             <div class="price-box">8.000 <span style="font-size:14px; color:var(--green-a);">TND</span></div>
-            <button class="btn-primary" onclick="showToast('Forfait STARTER sélectionné!')" style="width: 100%;" data-en="Choisir ce forfait →" data-ar="اختر هذه الباقة ←">Choisir ce forfait &rarr;</button>
+            <button class="btn-primary" onclick="chooseForfait('STARTER 4 GB - 8.000 TND')" style="width: 100%;" data-en="Choisir ce forfait →" data-ar="اختر هذه الباقة ←">Choisir ce forfait &rarr;</button>
           </div>
         </div>
 
@@ -146,7 +151,7 @@
           </div>
           <div>
             <div class="price-box">24.000 <span style="font-size:14px; color:var(--green-a);">TND</span></div>
-            <button class="btn-primary" onclick="showToast('Forfait STANDARD sélectionné!')" style="width: 100%;" data-en="Choisir ce forfait →" data-ar="اختر هذه الباقة ←">Choisir ce forfait &rarr;</button>
+            <button class="btn-primary" onclick="chooseForfait('STANDARD 25 GB - 24.000 TND')" style="width: 100%;" data-en="Choisir ce forfait →" data-ar="اختر هذه الباقة ←">Choisir ce forfait &rarr;</button>
           </div>
         </div>
 
@@ -167,7 +172,7 @@
           </div>
           <div>
             <div class="price-box">50.000 <span style="font-size:14px; color:var(--green-a);">TND</span></div>
-            <button class="btn-primary" onclick="showToast('Forfait POPULAR sélectionné!')" style="width: 100%;" data-en="Choisir ce forfait →" data-ar="اختر هذه الباقة ←">Choisir ce forfait &rarr;</button>
+            <button class="btn-primary" onclick="chooseForfait('POPULAR 42 GB - 50.000 TND')" style="width: 100%;" data-en="Choisir ce forfait →" data-ar="اختر هذه الباقة ←">Choisir ce forfait &rarr;</button>
           </div>
         </div>
 
@@ -188,7 +193,7 @@
           </div>
           <div>
             <div class="price-box">54.000 <span style="font-size:14px; color:var(--green-a);">TND</span></div>
-            <button class="btn-primary" onclick="showToast('Forfait TURBO sélectionné!')" style="width: 100%;" data-en="Choisir ce forfait →" data-ar="اختر هذه الباقة ←">Choisir ce forfait &rarr;</button>
+            <button class="btn-primary" onclick="chooseForfait('TURBO 75 GB - 54.000 TND')" style="width: 100%;" data-en="Choisir ce forfait →" data-ar="اختر هذه الباقة ←">Choisir ce forfait &rarr;</button>
           </div>
         </div>
 
@@ -209,7 +214,7 @@
           </div>
           <div>
             <div class="price-box">58.010 <span style="font-size:14px; color:var(--green-a);">TND</span></div>
-            <button class="btn-primary" onclick="showToast('Forfait MAX POWER sélectionné!')" style="width: 100%;" data-en="Choisir ce forfait →" data-ar="اختر هذه الباقة ←">Choisir ce forfait &rarr;</button>
+            <button class="btn-primary" onclick="chooseForfait('MAX POWER 100 GB - 58.010 TND')" style="width: 100%;" data-en="Choisir ce forfait →" data-ar="اختر هذه الباقة ←">Choisir ce forfait &rarr;</button>
           </div>
         </div>
 
@@ -237,7 +242,7 @@
         
         <div>
           <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
-            <div class="server-logo-slot"><img src="assets/img/logo.png" alt="" width="42" height="42" decoding="async"></div>
+            <div class="server-logo-slot"><img src="assets/img/logo.png" alt="" width="42" height="42" loading="lazy" decoding="async"></div>
             <span class="server-name" style="font-weight: 900; font-size: 22px; color: #fff;" data-en="Forest Store" data-ar="فورست ستور">Forest Store</span>
           </div>
           <p style="color: #8b93a1; font-size: 14px; line-height: 1.7; margin: 0 0 20px; max-width: 320px;" data-en="Your premium digital marketplace for gaming and digital products. We provide instant delivery, secure payments, and 24/7 customer support." data-ar="متجرك الرقمي المميز للألعاب والمنتجات الرقمية. نقدم تسليماً فورياً، مدفوعات آمنة، ودعماً فنياً على مدار الساعة.">

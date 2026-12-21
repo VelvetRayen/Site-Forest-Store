@@ -1,22 +1,15 @@
 (function () {
   'use strict';
 
-  /* ============================================================
-     Forest Store auth: session, routes, Discord OAuth, header UI.
-     Loaded on every page (before page scripts).
-     ============================================================ */
-
-  /* ---------- constants ---------- */
   var KEY = 'forest_user';
   var TOKEN_KEY = 'forest_token';
-  var OAUTH_KEY = 'forest_oauth';              // { state, next, ts } while a Discord login is in flight
+  var OAUTH_KEY = 'forest_oauth';
   var OAUTH_TTL_MS = 10 * 60 * 1000;
   var DEFAULT_AVATAR = 'assets/img/logo.png';
   var IS_LOGIN_PAGE = document.documentElement.getAttribute('data-page') === 'login' ||
                       /(^|\/)login(\.html)?\/?$/i.test(location.pathname);
   var USER_ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
 
-  /* ---------- session ---------- */
   function normalize(u) {
     if (!u || typeof u !== 'object') return null;
     var id = u.discordId || u.id || '';
@@ -54,8 +47,6 @@
     return ((window.FOREST_CONFIG && window.FOREST_CONFIG.apiBaseUrl) || '').replace(/\/+$/, '');
   }
 
-  // Authenticated API call. Resolves { ok, status, data }; rejects on network failure or timeout.
-  // options: { method, body, timeoutMs } (default timeout 30s; Render cold starts can be slow).
   function request(path, options) {
     options = options || {};
     var headers = {};
@@ -90,12 +81,9 @@
     location.reload();
   }
 
-  /* ---------- routes ---------- */
-  // Public pages and their clean (extensionless) URLs. Only these can be a post-login target.
   var PAGES = { index: '/', store: '/store', review: '/review', faq: '/faq', terms: '/terms',
                 tax: '/tax', internet: '/internet', profile: '/profile', login: '/login' };
 
-  // '/store', '/store.html', 'store' and '/' all resolve to a page key ('store' / 'index').
   function pageKey(pathname) {
     var seg = (pathname || '').split('/').filter(Boolean).pop() || 'index';
     seg = seg.replace(/\.html$/i, '').toLowerCase();
@@ -109,7 +97,6 @@
     } catch (e) { return null; }
   }
 
-  // Returns a clean same-site route ('/store?x=1') or null. Rejects external, protocol-relative and unknown targets.
   function safeNext(value) {
     if (typeof value !== 'string') return null;
     var m = value.match(/^\/?([A-Za-z0-9_-]*)(?:\.html)?(\?[^#\s]*)?(#[^\s]*)?$/);
@@ -122,33 +109,29 @@
   function currentRoute() { return (PAGES[pageKey(location.pathname)] || '/') + location.search; }
   function loginUrl() { return '/login?next=' + encodeURIComponent(currentRoute()); }
 
-  // Where to go after login: ?next= wins, then the same-site page the visitor came from, then home.
   function nextFromContext() {
     var target = safeNext(new URLSearchParams(location.search).get('next'));
     if (!target) {
       try {
         var ref = new URL(document.referrer);
         if (ref.origin === location.origin) target = safeNext(ref.pathname + ref.search);
-      } catch (e) { /* no referrer */ }
+      } catch (e) { }
     }
     return target || '/';
   }
 
-  /* ---------- Discord OAuth (implicit grant) ---------- */
-  // The in-flight record lives in localStorage (not sessionStorage) so a callback that opens in a
-  // new tab or in the in-app browser (common on mobile) can still be verified.
   function saveOAuth(record) {
     var raw = JSON.stringify(record);
-    try { localStorage.setItem(OAUTH_KEY, raw); } catch (e) { try { sessionStorage.setItem(OAUTH_KEY, raw); } catch (e2) { /* storage blocked */ } }
+    try { localStorage.setItem(OAUTH_KEY, raw); } catch (e) { try { sessionStorage.setItem(OAUTH_KEY, raw); } catch (e2) { } }
   }
   function readOAuth() {
     var raw = null;
-    try { raw = localStorage.getItem(OAUTH_KEY) || sessionStorage.getItem(OAUTH_KEY); } catch (e) { /* storage blocked */ }
+    try { raw = localStorage.getItem(OAUTH_KEY) || sessionStorage.getItem(OAUTH_KEY); } catch (e) { }
     try { return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
   }
   function clearOAuth() {
-    try { localStorage.removeItem(OAUTH_KEY); } catch (e) { /* storage blocked */ }
-    try { sessionStorage.removeItem(OAUTH_KEY); } catch (e) { /* storage blocked */ }
+    try { localStorage.removeItem(OAUTH_KEY); } catch (e) { }
+    try { sessionStorage.removeItem(OAUTH_KEY); } catch (e) { }
   }
 
   function randomHex(bytes) {
@@ -157,8 +140,6 @@
     return Array.prototype.map.call(arr, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
   }
 
-  // One redirect URI for every page, so the Discord portal needs a single entry (plus '/login.html' as a fallback).
-  // Override with FOREST_CONFIG.oauthRedirectUri. Local dev servers often lack clean URLs, so they use the current path.
   function oauthRedirectUri() {
     var cfg = window.FOREST_CONFIG || {};
     if (cfg.oauthRedirectUri) return cfg.oauthRedirectUri;
@@ -180,7 +161,6 @@
     location.href = 'https://discord.com/oauth2/authorize?' + params.toString();
   }
 
-  // Reads a Discord callback from the URL: a token (success) or an error, always with our state.
   function parseCallback() {
     var hash = new URLSearchParams((location.hash || '').replace(/^#/, ''));
     var query = new URLSearchParams(location.search);
@@ -192,14 +172,12 @@
   }
   function hasOAuthCallback() { return !!parseCallback(); }
 
-  // Finishes a login started by startDiscordLogin. ui = { info, error, success } (message callbacks).
-  // Resolves null (nothing to do) or { ok, next }.
   function completeDiscordLogin(ui) {
     var cb = parseCallback();
     if (!cb) return Promise.resolve(null);
     var saved = readOAuth();
     clearOAuth();
-    history.replaceState(null, '', location.pathname); // never leave the token in the address bar
+    history.replaceState(null, '', location.pathname);
 
     if (cb.error) {
       ui.error(cb.error === 'access_denied' ? 'Login was cancelled.' : 'Discord login failed. Please try again.');
@@ -228,7 +206,6 @@
       });
   }
 
-  // Minimal toast for pages without their own (a callback can land on any page).
   function miniToast(message, type) {
     var el = document.getElementById('forest-auth-toast');
     if (!el) {
@@ -245,7 +222,6 @@
     el.textContent = message;
   }
 
-  /* ---------- header UI ---------- */
   var current = getUser();
   document.documentElement.classList.add(current ? 'auth-in' : 'auth-out');
 
@@ -283,7 +259,6 @@
     last.parentNode.insertBefore(build(last), last.nextSibling);
   }
 
-  // The Profile link exists only here (never hard-coded in the pages), so a menu can't end up with two.
   function injectProfileLinks(final) {
     var active = pageKey(location.pathname) === 'profile';
     function navLink(model) {
@@ -306,7 +281,6 @@
     }, final);
   }
 
-  // Safety net: drops any second link to the same page (and anchor) inside one menu.
   function dedupeMenuLinks() {
     [['nav.nav-links-wrapper', 'a.nav-link'], ['#mobile-menu', 'a.nav-link'], ['#quick-menu', 'a.quick-access-item']].forEach(function (pair) {
       var box = document.querySelector(pair[0]);
@@ -382,7 +356,7 @@
   function ready() {
     if (observer) observer.disconnect();
     apply(true);
-    if (IS_LOGIN_PAGE || !hasOAuthCallback()) return; // /login handles its own callback (login.js)
+    if (IS_LOGIN_PAGE || !hasOAuthCallback()) return;
     completeDiscordLogin({
       info: function (m) { miniToast(m, 'info'); },
       error: function (m) { miniToast(m, 'error'); },
@@ -400,6 +374,5 @@
     render: function () { apply(true); }
   };
 
-  // Another tab logged in or out: reload so this one reflects it.
   window.addEventListener('storage', function (e) { if (e.key === KEY || e.key === TOKEN_KEY) location.reload(); });
 })();

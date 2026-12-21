@@ -5,6 +5,7 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 const jwt = require('jsonwebtoken');
 const { sendOrderNotification, sendTicketNotification, isValidWebhookUrl, createRateLimiter } = require('./webhook');
+const { buildStats, sumTotals } = require('./stats');
 const { computeOrder, isValidPriceLabel, startingPrice, withStartingPrice, validateProduct, prepareProduct } = require('./pricing');
 const CATALOG = require('./catalog.json');
 const DEFAULT_REVIEWS = require('./default-reviews.json');
@@ -45,6 +46,7 @@ const PORT = process.env.PORT || 5000;
 
 const PAYMENTS = ['D17', 'Binance', 'Discord Credit', 'Ooredoo'];
 const ORDER_STATUSES = ['Pending', 'Paid', 'Completed', 'Cancelled'];
+const REVIEW_STATUSES = ['pending', 'approved', 'hidden'];
 const MAX_NOTIFY_ATTEMPTS = 10;
 
 mongoose.connect(MONGODB_URI).then(seedIfEmpty).catch(err => console.error('MongoDB error:', err.message));
@@ -98,11 +100,16 @@ const Ticket = mongoose.model('Ticket', new mongoose.Schema({
 
 const reviewSchema = new mongoose.Schema({
   userId: String, name: String, role: { type: String, default: 'Client' }, product: String, productId: String,
-  text: String, rating: Number, dateLabel: String, createdAt: { type: Date, default: Date.now }
+  text: String, rating: Number, dateLabel: String, createdAt: { type: Date, default: Date.now },
+  status: { type: String, enum: REVIEW_STATUSES }
 });
 // One review per customer per product (imported default reviews have no userId and are exempt).
 reviewSchema.index({ userId: 1, product: 1 }, { unique: true, partialFilterExpression: { userId: { $type: 'string' } } });
 const Review = mongoose.model('Review', reviewSchema);
+
+const AuditLog = mongoose.model('AuditLog', new mongoose.Schema({
+  action: String, target: String, detail: String, ip: String, createdAt: { type: Date, default: Date.now }
+}));
 
 const Meta = mongoose.model('Meta', new mongoose.Schema({ key: { type: String, unique: true }, value: String }));
 
@@ -116,7 +123,7 @@ async function seedIfEmpty() {
   if (!(await Meta.findOne({ key: 'reviews-seeded' }))) {
     if (!(await Review.countDocuments())) {
       await Review.insertMany(DEFAULT_REVIEWS.map((r, i) => ({
-        name: r.name, role: r.role, product: r.product, text: r.text, rating: r.rating,
+        name: r.name, role: r.role, product: r.product, text: r.text, rating: r.rating, status: 'approved',
         dateLabel: r.date, createdAt: new Date(Date.now() - i * 86400000)
       })));
     }
@@ -144,6 +151,11 @@ function cleanMultiline(value, max) {
     .replace(/\n{3,}/g, '\n\n')
     .trim()
     .slice(0, max);
+}
+
+function audit(req, action, target, detail) {
+  AuditLog.create({ action, target: clean(target, 80), detail: clean(detail, 200), ip: req.ip, createdAt: new Date() })
+    .catch(err => console.error('audit failed:', err.message));
 }
 
 const norm = v => String(v == null ? '' : v).trim().toLowerCase();
@@ -261,6 +273,16 @@ function publicOrder(o) {
   };
 }
 
+const ticketJson = t => ({
+  ticketId: t.ticketId, username: t.username, discordId: t.discordId, email: t.email, subject: t.subject,
+  message: t.message, status: t.status, date: t.createdAt, notified: t.notified
+});
+
+const reviewJson = r => ({
+  id: String(r._id), name: r.name, role: r.role, product: r.product, text: r.text, rating: r.rating,
+  date: r.createdAt, status: r.status || 'approved'
+});
+
 /* ---------- auth ---------- */
 const authLimiter = createRateLimiter({ windowMs: 10 * 60 * 1000, max: 30 });
 
@@ -316,6 +338,7 @@ app.post('/api/admin/login', (req, res) => {
   const ok = typeof password === 'string' && safeCompare(password, ADMIN_PASSWORD);
   entry.count += 1;
   loginAttempts.set(ip, entry);
+  audit(req, ok ? 'login' : 'login_failed', 'admin', '');
   if (!ok) return res.status(401).json({ error: 'Incorrect password' });
 
   loginAttempts.delete(ip);
@@ -366,6 +389,7 @@ app.post('/api/admin/products', requireAdminAuth, wrap(async (req, res) => {
     if (err && err.code === 11000) return res.status(409).json({ error: 'A product with this id already exists' });
     throw err;
   }
+  audit(req, 'product_create', product.id, product.title);
   res.status(201).json(productJson(product));
 }));
 
@@ -377,12 +401,14 @@ app.put('/api/admin/products/:id', requireAdminAuth, wrap(async (req, res) => {
   if (error) return res.status(400).json({ error });
   existing.set(product);
   await existing.save();
+  audit(req, 'product_update', existing.id, existing.title);
   res.json(productJson(existing));
 }));
 
 app.delete('/api/admin/products/:id', requireAdminAuth, wrap(async (req, res) => {
   const result = await Product.deleteOne({ id: req.params.id });
   if (!result.deletedCount) return res.status(404).json({ error: 'Product not found' });
+  audit(req, 'product_delete', req.params.id, '');
   res.json({ ok: true });
 }));
 
@@ -422,6 +448,7 @@ app.patch('/api/admin/products/:id', requireAdminAuth, wrap(async (req, res) => 
   }
   if (hasVariants) product.price = startingPrice(product.variants.map(v => ({ price: v.price }))) || product.price;
   await product.save();
+  audit(req, 'product_edit', product.id, JSON.stringify(body));
   res.json(productJson(product));
 }));
 
@@ -477,6 +504,7 @@ app.put('/api/admin/hot-offers', requireAdminAuth, wrap(async (req, res) => {
   const ids = config.items.map(i => i.productId);
   if (ids.length && await Product.countDocuments({ id: { $in: ids } }) !== ids.length) return res.status(400).json({ error: 'One of the selected products no longer exists' });
   await Meta.findOneAndUpdate({ key: HOT_KEY }, { value: JSON.stringify(config) }, { upsert: true });
+  audit(req, 'hot_offers_update', 'hot-offers', config.items.length + ' offer(s)');
   res.json(config);
 }));
 
@@ -570,6 +598,7 @@ app.patch('/api/admin/orders/:orderId', requireAdminAuth, wrap(async (req, res) 
   if (!ORDER_STATUSES.includes(status)) return res.status(400).json({ error: 'Invalid status' });
   const order = await Order.findOneAndUpdate({ orderId: req.params.orderId }, { status }, { new: true });
   if (!order) return res.status(404).json({ error: 'Order not found' });
+  audit(req, 'order_status', order.orderId, status);
   res.json(publicOrder(order));
 }));
 
@@ -578,12 +607,13 @@ app.post('/api/admin/orders/:orderId/resend', requireAdminAuth, wrap(async (req,
   if (!order) return res.status(404).json({ error: 'Order not found' });
   const ok = await notifyOrder(order);
   const fresh = await Order.findById(order._id).lean();
+  audit(req, 'order_resend', order.orderId, ok ? 'sent' : 'failed');
   res.json({ ok, notified: !!(fresh && fresh.notified) });
 }));
 
 /* ---------- reviews ---------- */
 app.get('/api/reviews', wrap(async (req, res) => {
-  const reviews = await Review.find().sort({ createdAt: -1 }).limit(200).lean();
+  const reviews = await Review.find({ status: { $nin: ['pending', 'hidden'] } }).sort({ createdAt: -1 }).limit(200).lean();
   // "Verified Buyer" only when the author has a Completed order containing that product.
   const userIds = [...new Set(reviews.map(r => r.userId).filter(Boolean))];
   const done = userIds.length
@@ -617,7 +647,7 @@ app.post('/api/reviews', createRateLimiter({ windowMs: 10 * 60 * 1000, max: 10 }
   try {
     const review = await Review.create({
       userId: req.user.discordId, name: req.user.globalName || req.user.username, role: 'Client',
-      product: match.title, productId: match.id, text, rating
+      product: match.title, productId: match.id, text, rating, status: 'pending'
     });
     res.status(201).json({ ok: true, id: String(review._id) });
   } catch (err) {
@@ -626,9 +656,25 @@ app.post('/api/reviews', createRateLimiter({ windowMs: 10 * 60 * 1000, max: 10 }
   }
 }));
 
+app.get('/api/admin/reviews', requireAdminAuth, wrap(async (req, res) => {
+  const reviews = await Review.find().sort({ createdAt: -1 }).limit(500).lean();
+  res.json(reviews.map(reviewJson));
+}));
+
+app.patch('/api/admin/reviews/:id', requireAdminAuth, wrap(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid id' });
+  const status = req.body && req.body.status;
+  if (!REVIEW_STATUSES.includes(status)) return res.status(400).json({ error: 'Invalid status' });
+  const review = await Review.findOneAndUpdate({ _id: req.params.id }, { status }, { new: true });
+  if (!review) return res.status(404).json({ error: 'Review not found' });
+  audit(req, 'review_' + status, review.name, review.product);
+  res.json({ id: String(review._id), status });
+}));
+
 app.delete('/api/admin/reviews/:id', requireAdminAuth, wrap(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid id' });
   await Review.deleteOne({ _id: req.params.id });
+  audit(req, 'review_delete', req.params.id, '');
   res.json({ ok: true });
 }));
 
@@ -663,10 +709,7 @@ app.post('/api/tickets', ticketLimiter, requireUser, wrap(async (req, res) => {
 
 app.get('/api/admin/tickets', requireAdminAuth, wrap(async (req, res) => {
   const tickets = await Ticket.find().sort({ createdAt: -1 }).limit(200).lean();
-  res.json(tickets.map(t => ({
-    ticketId: t.ticketId, username: t.username, discordId: t.discordId, email: t.email, subject: t.subject,
-    message: t.message, status: t.status, date: t.createdAt, notified: t.notified
-  })));
+  res.json(tickets.map(ticketJson));
 }));
 
 app.patch('/api/admin/tickets/:ticketId', requireAdminAuth, wrap(async (req, res) => {
@@ -674,6 +717,7 @@ app.patch('/api/admin/tickets/:ticketId', requireAdminAuth, wrap(async (req, res
   if (!['Open', 'Closed'].includes(status)) return res.status(400).json({ error: 'Invalid status' });
   const ticket = await Ticket.findOneAndUpdate({ ticketId: req.params.ticketId }, { status }, { new: true });
   if (!ticket) return res.status(404).json({ error: 'Ticket not found' });
+  audit(req, 'ticket_status', ticket.ticketId, status);
   res.json({ ticketId: ticket.ticketId, status: ticket.status });
 }));
 
@@ -686,7 +730,66 @@ app.post('/api/admin/users/block', requireAdminAuth, wrap(async (req, res) => {
   const { discordId, isBlocked } = req.body || {};
   if (typeof discordId !== 'string' || typeof isBlocked !== 'boolean') return res.status(400).json({ error: 'discordId and isBlocked are required' });
   await User.findOneAndUpdate({ discordId }, { isBlocked });
+  audit(req, isBlocked ? 'user_block' : 'user_unblock', discordId, '');
   res.json({ success: true });
+}));
+
+app.get('/api/admin/users/:discordId', requireAdminAuth, wrap(async (req, res) => {
+  const found = await User.findOne({ discordId: req.params.discordId });
+  if (!found) return res.status(404).json({ error: 'User not found' });
+  const user = found.toObject();
+  const [orders, tickets, reviews] = await Promise.all([
+    Order.find({ userId: user.discordId }).sort({ createdAt: -1 }).limit(50),
+    Ticket.find({ userId: user.discordId }).sort({ createdAt: -1 }).limit(50).lean(),
+    Review.countDocuments({ userId: user.discordId })
+  ]);
+  res.json({
+    user: { discordId: user.discordId, username: user.username, globalName: user.globalName, avatar: user.avatar, lastLogin: user.lastLogin, isBlocked: !!user.isBlocked },
+    orders: orders.map(publicOrder),
+    tickets: tickets.map(ticketJson),
+    reviews,
+    spent: sumTotals(orders.filter(o => o.status === 'Paid' || o.status === 'Completed'))
+  });
+}));
+
+/* ---------- dashboard: stats, activity, live counters, backup ---------- */
+app.get('/api/admin/stats', requireAdminAuth, wrap(async (req, res) => {
+  const orders = await Order.find({}, { total: 1, status: 1, createdAt: 1, items: 1, payment: 1 }).limit(5000).lean();
+  res.json(buildStats(orders));
+}));
+
+app.get('/api/admin/pulse', requireAdminAuth, wrap(async (req, res) => {
+  const [orders, pendingOrders, tickets, openTickets, pendingReviews] = await Promise.all([
+    Order.countDocuments(), Order.countDocuments({ status: 'Pending' }),
+    Ticket.countDocuments(), Ticket.countDocuments({ status: 'Open' }),
+    Review.countDocuments({ status: 'pending' })
+  ]);
+  res.json({ orders, pendingOrders, tickets, openTickets, pendingReviews });
+}));
+
+app.get('/api/admin/audit', requireAdminAuth, wrap(async (req, res) => {
+  const rows = await AuditLog.find().sort({ createdAt: -1 }).limit(200).lean();
+  res.json(rows.map(r => ({ action: r.action, target: r.target, detail: r.detail, ip: r.ip, date: r.createdAt })));
+}));
+
+app.get('/api/admin/export', requireAdminAuth, wrap(async (req, res) => {
+  const [products, orders, tickets, users, reviews, hotOffers] = await Promise.all([
+    Product.find({}, { _id: 0, __v: 0 }).lean(),
+    Order.find().sort({ createdAt: -1 }).lean(),
+    Ticket.find().sort({ createdAt: -1 }).lean(),
+    User.find().lean(),
+    Review.find().sort({ createdAt: -1 }).lean(),
+    readHot()
+  ]);
+  audit(req, 'export', 'backup', '');
+  res.json({
+    exportedAt: new Date().toISOString(),
+    products, hotOffers,
+    orders: orders.map(publicOrder),
+    tickets: tickets.map(ticketJson),
+    users: users.map(u => ({ discordId: u.discordId, username: u.username, globalName: u.globalName, lastLogin: u.lastLogin, isBlocked: !!u.isBlocked })),
+    reviews: reviews.map(reviewJson)
+  });
 }));
 
 console.log('[config] allowed origins: ' + (ALLOWED_ORIGINS.length ? ALLOWED_ORIGINS.join(', ') : (IS_PROD ? 'NONE (blocked: ALLOWED_ORIGINS is empty)' : 'ANY (dev, ALLOWED_ORIGINS is empty)')) +

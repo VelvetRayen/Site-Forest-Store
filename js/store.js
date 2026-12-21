@@ -1,4 +1,3 @@
-/* ---------- background particles ---------- */
 const canvas = document.getElementById('particles-canvas');
 const ctx = canvas.getContext('2d');
 let particlesArray = [];
@@ -58,12 +57,8 @@ function animateParticles() {
 }
 animateParticles();
 
-/* ---------- catalog (prices + stock) ---------- */
-// The catalog (prices + stock) lives in the database and is edited from admin.html.
 const CATALOG_CACHE_KEY = 'forest_catalog_cache';
 
-/* ---------- labels (English / French / Arabic) ---------- */
-// The language comes from the same `forest_lang` setting the rest of the site uses.
 const STORE_LABELS = {
   addToPanel: { en: 'Add to Panel', fr: 'Ajouter au panneau', ar: 'أضف إلى اللوحة' }
 };
@@ -75,7 +70,6 @@ function label(key) {
 const FALLBACK_IMG = 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=600&q=80';
 let PRODUCTS = cachedCatalog();
 
-// Everything that comes from the catalog is escaped before it touches innerHTML.
 function esc(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -86,7 +80,6 @@ function safeUrl(url) {
 function safeIcon(name) {
   return /^[a-z0-9-]{1,40}$/.test(String(name || '')) ? name : 'box';
 }
-// "From $3.00" with no packs to choose from can't be ordered online (the server rejects it too).
 function needsQuote(product) {
   return !(product.variants && product.variants.length) && /^\s*from\s/i.test(String(product.price || ''));
 }
@@ -104,7 +97,7 @@ function cachedCatalog() {
 function applyCatalog(list) {
   PRODUCTS = list;
   try { localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify(list)); } catch (e) {}
-  Cart.sync(PRODUCTS); // shows its own "removed from your cart" notice when something changed
+  Cart.sync(PRODUCTS);
 }
 
 async function fetchCatalog() {
@@ -128,7 +121,7 @@ async function loadCatalog() {
   const fresh = await fetchCatalog();
   if (fresh) { applyCatalog(fresh); return; }
   PRODUCTS = PRODUCTS.length ? PRODUCTS : cachedCatalog();
-  if (catalogRetryTimer) return; // never stack retry loops
+  if (catalogRetryTimer) return;
   let tries = 0;
   catalogRetryTimer = setInterval(async () => {
     tries += 1;
@@ -169,7 +162,6 @@ function getFilteredProducts() {
   });
 }
 
-/* ---------- product cards ---------- */
 function productCard(p) {
   const quote = needsQuote(p);
   const id = esc(p.id);
@@ -179,10 +171,6 @@ function productCard(p) {
   const action = quote
     ? `<a class="btn-primary" href="${esc(FOREST_CONFIG.discordInvite)}" target="_blank" rel="noopener noreferrer" style="padding:10px 18px; border-radius:10px; font-size:13px; display:flex; align-items:center; gap:6px; text-decoration:none;"><span>Contact us</span><i data-lucide="message-circle" style="width:14px; height:14px;"></i></a>`
     : `<button type="button" class="btn-primary" data-action="buy" data-id="${id}" ${!p.inStock ? 'disabled' : ''} style="padding:10px 18px; border-radius:10px; font-size:13px; display:flex; align-items:center; gap:6px;"><span>${p.inStock ? esc(label('addToPanel')) : 'Sold Out'}</span><i data-lucide="${p.inStock ? 'plus' : 'slash'}" style="width:14px; height:14px;"></i></button>`;
-  const cartBtn = quote ? '' : `
-          <button type="button" class="btn-cart-add" data-action="add-cart" data-id="${id}" ${!p.inStock ? 'disabled' : ''} aria-label="Add ${esc(p.title)} to cart">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-          </button>`;
   return `
     <div class="card-hover" style="position:relative; background:rgba(18,24,18,0.6); border:1px solid rgba(0,255,82,.15); border-radius:20px; overflow:hidden; display:flex; flex-direction:column; justify-content:space-between; backdrop-filter:blur(10px);">
 
@@ -203,7 +191,6 @@ function productCard(p) {
           <div style="position:absolute; bottom:12px; left:16px; width:42px; height:42px; border-radius:12px; background:rgba(0,255,82,.12); border:1px solid rgba(0,255,82,.3); display:flex; align-items:center; justify-content:center; color:var(--green-a); backdrop-filter:blur(8px); box-shadow:0 0 15px rgba(0,255,82,0.2);">
             <i data-lucide="${esc(safeIcon(p.icon))}" style="width:22px;height:22px;"></i>
           </div>
-${cartBtn}
         </div>
 
         <div style="padding:18px 20px 0 20px;">
@@ -257,23 +244,18 @@ function renderProducts() {
   if (window.lucide) lucide.createIcons();
 }
 
-// A language change in another tab updates the card labels.
 window.addEventListener('storage', (e) => { if (e.key === 'forest_lang') renderProducts(); });
 
-// One delegated listener for every card button (no inline onclick handlers).
 document.getElementById('products-grid').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-action]');
   if (!btn || btn.disabled) return;
-  if (btn.dataset.action === 'add-cart') addToCartFromCard(btn.dataset.id);
-  else if (btn.dataset.action === 'buy') openOrderModal(btn.dataset.id);
+  if (btn.dataset.action === 'buy') addToCartFromCard(btn.dataset.id);
 });
-// Image errors don't bubble, so listen in the capture phase.
 document.getElementById('products-grid').addEventListener('error', (e) => {
   const img = e.target;
   if (img && img.tagName === 'IMG' && !img.dataset.fallback) { img.dataset.fallback = '1'; img.src = FALLBACK_IMG; }
 }, true);
 
-/* ---------- pagination ---------- */
 const PAGE_BTN = 'border:1px solid rgba(0,255,82,0.2); padding:8px 16px; border-radius:10px; font-weight:700; transition:all 0.3s;';
 function renderPagination(totalPages) {
   let navContainer = document.getElementById('pagination-nav');
@@ -311,8 +293,7 @@ function changePage(page) {
   document.getElementById('products-grid').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-/* ---------- category filters and search ---------- */
-document.querySelectorAll('.filter-btn').forEach(btn => {
+document.querySelectorAll('.filter-btn[data-category]').forEach(btn => {
   btn.addEventListener('click', (e) => {
     document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
     e.currentTarget.classList.add('active');
@@ -351,7 +332,6 @@ document.querySelectorAll('.sub-filter-btn').forEach(btn => {
 const searchInput = document.getElementById('store-search-input');
 let searchTimer = null;
 if (searchInput) {
-  // Debounced so typing doesn't rebuild the whole grid on every keystroke.
   searchInput.addEventListener('input', (e) => {
     const value = e.target.value;
     clearTimeout(searchTimer);
@@ -372,7 +352,6 @@ if (searchInput) {
   });
 }
 
-/* ---------- order modal ---------- */
 const modal = document.getElementById('order-modal');
 const closeModalBtn = document.getElementById('close-modal');
 let currentSelectedProduct = null;
@@ -490,7 +469,6 @@ function updateVariantPrice(price) {
   document.getElementById('modal-product-price').textContent = price;
 }
 
-// Price follows the selected pack (delegated listener, no inline onchange).
 document.getElementById('variants-options').addEventListener('change', (e) => {
   const radio = e.target.closest('input[name="product_variant"]');
   if (!radio || !currentSelectedProduct || !currentSelectedProduct.variants) return;
@@ -498,8 +476,6 @@ document.getElementById('variants-options').addEventListener('change', (e) => {
   if (variant) updateVariantPrice(variant.price);
 });
 
-// Contact fields are identical for every payment method; the Discord identity comes from the
-// logged-in account (the server ignores anything typed here), so it is shown read-only.
 function updatePaymentFields() {
   const dynamicFields = document.getElementById('dynamic-fields');
   const user = Auth.getUser();
@@ -532,7 +508,6 @@ modal.addEventListener('click', (e) => {
   if (e.target === modal) modal.classList.remove('active');
 });
 
-/* ---------- order items and invoice (PDF) ---------- */
 const INVOICES_KEY = 'forest_invoices';
 const INVOICE_LINES_Y = [384, 353, 322];
 
@@ -617,7 +592,6 @@ function blobToDataUrl(blob) {
   });
 }
 
-// Keep the generated PDF of the 10 latest orders in this browser so profile.html can re-download it.
 function cacheInvoice(order, factureData) {
   let cache = {};
   try { cache = JSON.parse(localStorage.getItem(INVOICES_KEY)) || {}; } catch (err) {}
@@ -627,9 +601,6 @@ function cacheInvoice(order, factureData) {
   try { localStorage.setItem(INVOICES_KEY, JSON.stringify(cache)); } catch (err) {}
 }
 
-/* ---------- checkout ---------- */
-// One idempotency key per distinct order: a retry of the SAME order reuses it (so the server
-// returns the original order instead of creating a duplicate); a changed cart gets a new one.
 let pendingCheckout = null;
 function newIdempotencyKey() {
   const bytes = new Uint8Array(16);
@@ -663,7 +634,6 @@ async function handleOrderSubmit(e) {
   if (submitBtn) submitBtn.disabled = true;
   showToast('Processing...', 'Sending your order...');
 
-  // The server prices the order from its own catalog; we only send ids, options and quantities.
   let res;
   try {
     res = await Auth.request('/api/orders', { method: 'POST', timeoutMs: 60000, body: { items, payment, customer, idempotencyKey } });
@@ -702,7 +672,6 @@ async function handleOrderSubmit(e) {
   modal.classList.remove('active');
   if (res.data.duplicate) showToast('Order already received', `Order ${order.orderId} was already saved, no duplicate was created.`);
 
-  // Only claim an invoice if the PDF was really generated.
   let blob = null;
   try {
     blob = await buildInvoice(order);
@@ -758,6 +727,9 @@ function showCompletionOptions(order, invoiceOk) {
           <a href="${esc(discordUrl)}" target="_blank" rel="noopener noreferrer" style="background: #5865F2; color: #fff; font-weight: 800; padding: 12px; border-radius: 10px; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px;">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.927 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028z"/></svg> Continue Order &amp; Discord
           </a>
+          <a href="/profile" style="background: rgba(0,255,82,0.1); border: 1px solid rgba(0,255,82,0.35); color: var(--green-a); font-weight: 800; padding: 12px; border-radius: 10px; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px;">
+            <i data-lucide="package-search" style="width: 18px; height: 18px;"></i>Track my order
+          </a>
           <button type="button" data-close-finish style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 10px; border-radius: 10px; cursor: pointer; font-weight: 700; margin-top: 10px;">Close</button>
         </div>
       </div>
@@ -771,7 +743,6 @@ function showCompletionOptions(order, invoiceOk) {
   if (window.lucide) lucide.createIcons();
 }
 
-/* ---------- site details ---------- */
 const SITE_CONFIG = {
   serverName: "Forest Store",
   discordUrl: FOREST_CONFIG.discordInvite
@@ -786,10 +757,8 @@ const pendingCheckoutFromCart = new URLSearchParams(location.search).get('checko
 if (pendingCheckoutFromCart) history.replaceState(null, '', location.pathname);
 Cart.onCheckout = openCartCheckout;
 
-/* ---------- startup ---------- */
 const catalogReady = loadCatalog();
 
-// Render straight away (cached catalog or "Loading…" note), then again once fresh data arrives.
 renderProducts();
 catalogReady.then(() => {
   renderProducts();
@@ -797,7 +766,6 @@ catalogReady.then(() => {
 });
 if (window.lucide) lucide.createIcons();
 
-/* ---------- mobile menu ---------- */
 const menuBtn = document.getElementById('menu-btn');
 const mobileMenu = document.getElementById('mobile-menu');
 let menuOpen = false;
@@ -843,7 +811,6 @@ if (quickBtn && quickMenu) {
 
 let toastTimer = null;
 
-/* ---------- toast ---------- */
 function showToast(title, description, duration = 6000) {
   const toast = document.getElementById('toast-notification');
   const descEl = document.getElementById('toast-desc-text');

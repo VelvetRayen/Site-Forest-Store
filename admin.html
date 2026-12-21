@@ -12,12 +12,10 @@
   <link rel="stylesheet" href="css/admin-products.css">
   <link rel="stylesheet" href="css/admin-hot-offers.css">
   <link rel="stylesheet" href="css/brand.css">
-  <link rel="stylesheet" href="css/brand.css">
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="apple-touch-icon" href="assets/favicon.png">
 </head>
 <body>
-  <!-- Icon sprite (stroke icons, 24x24) -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
     <defs>
       <symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
@@ -43,11 +41,14 @@
       <symbol id="i-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
       <symbol id="i-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
       <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></symbol>
+      <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+      <symbol id="i-bell-off" viewBox="0 0 24 24"><path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5"/><path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><line x1="2" y1="2" x2="22" y2="22"/></symbol>
+      <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
       <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
     </defs>
   </svg>
 
-  <!-- ===== Login ===== -->
   <main id="login-view" class="login">
     <form id="login-form" class="card">
       <div class="login-brand">
@@ -62,7 +63,6 @@
     </form>
   </main>
 
-  <!-- ===== Dashboard: sidebar + content ===== -->
   <div id="app-view" class="shell" hidden>
     <div id="scrim" class="scrim" hidden></div>
 
@@ -88,10 +88,11 @@
         <a href="#tickets" data-tab="tickets" class="item"><span class="ico"><svg><use href="#i-ticket"/></svg></span><span class="label">Support Tickets</span><em id="count-tickets" class="count"></em></a>
 
         <p class="group">Community</p>
-        <a href="#reviews" data-tab="reviews" class="item"><span class="ico"><svg><use href="#i-star"/></svg></span><span class="label">Reviews</span></a>
+        <a href="#reviews" data-tab="reviews" class="item"><span class="ico"><svg><use href="#i-star"/></svg></span><span class="label">Reviews</span><em id="count-reviews" class="count"></em></a>
         <a href="#users" data-tab="users" class="item"><span class="ico"><svg><use href="#i-users"/></svg></span><span class="label">Users</span></a>
 
         <p class="group">System</p>
+        <a href="#activity" data-tab="activity" class="item"><span class="ico"><svg><use href="#i-history"/></svg></span><span class="label">Activity Log</span></a>
         <a href="#status" data-tab="status" class="item"><span class="ico"><svg><use href="#i-activity"/></svg></span><span class="label">System Status</span></a>
       </nav>
 
@@ -110,6 +111,7 @@
         </div>
         <div class="tools">
           <label class="search-wrap" for="search"><svg class="ico-s" aria-hidden="true"><use href="#i-search"/></svg><input id="search" type="search" placeholder="Search…" aria-label="Search"></label>
+          <button id="sound-toggle" type="button" class="btn tool-btn" aria-pressed="true" aria-label="Sound alerts" title="Sound alerts"><svg class="btn-ico"><use href="#i-bell"/></svg></button>
           <button id="refresh" type="button" class="btn"><svg class="btn-ico"><use href="#i-refresh"/></svg><span>Refresh</span></button>
         </div>
       </header>

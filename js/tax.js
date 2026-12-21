@@ -1,4 +1,3 @@
-/* ---------- background particles ---------- */
 const canvas = document.getElementById('particles-canvas');
 const ctx = canvas.getContext('2d');
 let particlesArray = [];
@@ -57,7 +56,6 @@ function animateParticles() {
 }
 animateParticles();
 
-/* ---------- calculator ---------- */
 let currentMethod = 'ooredoo';
 
 function selectMethod(method) {
@@ -155,7 +153,6 @@ function copyResult() {
 
 if (window.lucide) lucide.createIcons();
 
-/* ---------- mobile menu and quick-access menu ---------- */
 const menuBtn = document.getElementById('menu-btn');
 const mobileMenu = document.getElementById('mobile-menu');
 let menuOpen = false;
@@ -198,6 +195,5 @@ if (quickBtn && quickMenu) {
   });
 }
 
-/* ---------- footer ---------- */
 document.getElementById('year').textContent = new Date().getFullYear();
 if (window.lucide) lucide.createIcons();

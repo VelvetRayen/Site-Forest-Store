@@ -76,7 +76,7 @@ function loadAdmin(options = {}) {
 
   const data = Object.assign({
     '/api/admin/verify': { ok: true },
-    '/api/admin/orders': [], '/api/admin/tickets': [], '/api/admin/users': [], '/api/reviews': [],
+    '/api/admin/orders': [], '/api/admin/tickets': [], '/api/admin/users': [], '/api/admin/reviews': [],
     '/api/health': { ok: true, db: 'connected' },
     '/api/admin/products': [
       { id: 'netflix', title: 'Netflix', category: 'subs', subCategory: '', badge: 'HOT', desc: 'Streaming', icon: 'tv', image: 'https://img.test/n.png', features: ['4K'], price: 'From 16 TND', inStock: true, visible: true, variants: [{ title: '1 month', price: '16 TND' }, { title: '3 months', price: '40 TND' }] },
@@ -97,12 +97,10 @@ function loadAdmin(options = {}) {
     get activeElement() { return El.active || null; }
   };
   const winHandlers = {};
-  const confirmState = { answer: true, asked: [] };
   const win = {
     FOREST_CONFIG: { apiBaseUrl: 'https://api.test' },
     addEventListener(t, f) { winHandlers[t] = f; },
-    matchMedia: () => ({ matches: false, addEventListener() {} }),
-    confirm: msg => { confirmState.asked.push(msg); return confirmState.answer; }
+    matchMedia: () => ({ matches: false, addEventListener() {} })
   };
   const loc = {
     _hash: '',
@@ -121,7 +119,7 @@ function loadAdmin(options = {}) {
       const out = custom || { status: 200, body: data[p] !== undefined ? data[p] : {} };
       return Promise.resolve({ status: out.status, ok: out.status >= 200 && out.status < 300, json: () => Promise.resolve(out.body) });
     },
-    setTimeout, clearTimeout, requestAnimationFrame: f => f(), performance, atob: s => Buffer.from(s, 'base64').toString(),
+    setTimeout, clearTimeout, clearInterval, setInterval: (f, ms) => { const timer = setInterval(f, ms); timer.unref(); return timer; }, requestAnimationFrame: f => f(), performance, atob: s => Buffer.from(s, 'base64').toString(),
     console, Date, JSON, Math, Promise, Object, Array, String, encodeURIComponent, URLSearchParams
   };
   vm.createContext(ctx);
@@ -131,10 +129,12 @@ function loadAdmin(options = {}) {
   vm.runInContext(fs.readFileSync(ROOT + 'js/admin-hot-offers.js', 'utf8'), ctx);
   const tick = (ms = 25) => new Promise(r => setTimeout(r, ms));
   return {
-    ids, items, doc, win, loc, calls, data, store, ctx, tick, confirmState,
+    ids, items, doc, win, loc, calls, data, store, ctx, tick,
     text: () => ids.content.textContent,
     go: async hash => { loc._hash = hash; winHandlers.hashchange(); await tick(); },
     current: () => items.filter(i => i.attrs['aria-current'] === 'page').map(i => i.attrs['data-tab']),
+    dialog: () => doc.body.all(n => n.cls.has('dlg'))[0] || null,
+    answer: async label => { const d = doc.body.all(n => n.cls.has('dlg'))[0]; d.all(n => n.tag === 'button' && n.textContent === label)[0].click(); await tick(); },
     drawer: () => ids['app-view'].all(n => n.cls.has('pm-drawer'))[0] || null,
     winHandlers
   };

@@ -1,7 +1,6 @@
 (function () {
   'use strict';
 
-  /* ---------- constants and state ---------- */
   var STORAGE_KEY = 'forest_cart_v1';
   var SYNCED_KEY = 'forest_cart_synced_at';
   var SYNC_EVERY_MS = 5 * 60 * 1000;
@@ -41,7 +40,6 @@
     return (STRINGS[lang] || STRINGS.en)[key];
   }
 
-  /* ---------- prices ---------- */
   function parsePrice(label) {
     var text = String(label == null ? '' : label);
     var match = text.match(/\d+(?:[.,]\d+)?/);
@@ -57,7 +55,6 @@
     return currency ? text + ' ' + currency : text;
   }
 
-  /* ---------- storage ---------- */
   function load() {
     try {
       var data = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -105,7 +102,6 @@
     return keys.map(function (c) { return formatAmount(sums[c], c); }).join(' + ');
   }
 
-  /* ---------- cart actions ---------- */
   function add(product, variant) {
     if (!product || !product.id) return;
     var label = variant ? variant.price : product.price;
@@ -131,7 +127,6 @@
     bump();
   }
 
-  /* ---------- availability notice and catalog sync ---------- */
   var toastEl = null;
   var toastTimer = null;
   function toast(title, body) {
@@ -151,8 +146,6 @@
     return !(product.variants && product.variants.length) && /^\s*from\s/i.test(String(product.price || ''));
   }
 
-  // Re-price the cart from the live catalog; drops items that no longer exist, are out of stock or
-  // can't be ordered, and tells the customer what happened. Returns true when anything changed.
   function sync(products) {
     if (!Array.isArray(products) || !products.length) return false;
     try { localStorage.setItem(SYNCED_KEY, String(Date.now())); } catch (e) {}
@@ -184,8 +177,6 @@
     return changed;
   }
 
-  // Pages other than the store don't load the catalog themselves; refresh the cart from it
-  // (at most every 5 minutes) so stale items/prices are caught wherever the customer is.
   function refreshFromCatalog() {
     if (!items.length || document.getElementById('products-grid')) return;
     var last = 0;
@@ -219,7 +210,6 @@
     commit();
   }
 
-  /* ---------- drawer UI ---------- */
   function el(tag, className, text) {
     var node = document.createElement(tag);
     if (className) node.className = className;
@@ -359,7 +349,6 @@
     }
   }
 
-  /* ---------- header button ---------- */
   function createNavButton() {
     var btn = el('button', 'cart-nav-btn');
     btn.type = 'button';
@@ -454,7 +443,6 @@
     };
   }
 
-  /* ---------- init and public API ---------- */
   function init() {
     els = mountDrawer();
     els.navButtons = mountNav();
@@ -491,7 +479,6 @@
     listeners.forEach(function (fn) { fn(getItems()); });
   });
 
-  // Back/forward navigation can restore a page from the browser cache with an outdated badge.
   window.addEventListener('pageshow', function (e) {
     if (!e.persisted) return;
     items = load();

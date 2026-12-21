@@ -20,7 +20,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+  <script src="https://unpkg.com/lucide@1.85.0/dist/umd/lucide.js"></script>
 
   <script src="https://unpkg.com/pdf-lib@1.4.0/dist/pdf-lib.min.js"></script> 
 
@@ -132,6 +132,7 @@
           <button class="filter-btn" data-category="media">Social Media</button>
           <button class="filter-btn" data-category="subs">Subscriptions</button>
           <button class="filter-btn" data-category="app">Recharge App</button>
+          <a class="filter-btn" href="/internet">Recharge Internet</a>
         </div>
 
         <div id="subfilter-container" style="display:none; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:16px;">
@@ -161,7 +162,7 @@
       <div class="modal-card">
         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; border-bottom:1px solid rgba(255,255,255,.08); padding-bottom:16px;">
           <div style="display:flex; align-items:center; gap:12px;">
-            <img id="modal-product-img" src="assets/img/logo.png" alt="Product image" style="width:50px; height:50px; border-radius:10px; object-fit:cover; border:1px solid rgba(0,255,82,0.3);" />
+            <img id="modal-product-img" loading="lazy" src="assets/img/logo.png" alt="Product image" style="width:50px; height:50px; border-radius:10px; object-fit:cover; border:1px solid rgba(0,255,82,0.3);" />
             <div>
               <h3 id="modal-product-title" style="color:#fff; font-size:18px; font-weight:800; margin:0;">Product Order</h3>
               <span id="modal-product-price" style="color:var(--green-a); font-size:15px; font-weight:800; font-family:monospace;">$0.00</span>
@@ -238,18 +239,15 @@
           
           <div style="">
             <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
-              <div class="server-logo-slot"><img src="assets/img/logo.png" alt="" width="42" height="42" decoding="async"></div>
+              <div class="server-logo-slot"><img src="assets/img/logo.png" alt="" width="42" height="42" loading="lazy" decoding="async"></div>
               <span class="server-name" style="font-weight: 900; font-size: 22px; color: #fff; letter-spacing: -0.02em;">Forest Store</span>
             </div>
             <p style="color: #8b93a1; font-size: 14px; line-height: 1.7; margin: 0 0 20px; max-width: 320px;">
               Your premium digital marketplace for gaming and digital products. We provide instant delivery, secure payments, and 24/7 customer support.
             </p>
             <div style="display: flex; align-items: center; gap: 10px;">
-              <a href="https://discord.gg/akJzbRqeK" class="discord-link" target="_blank" rel="noopener noreferrer" style="width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, 0.05); display: inline-flex; align-items: center; justify-content: center; text-decoration: none; transition: all 0.2s;" onmouseover="this.style.background='rgba(38, 239, 0, 0.3)';" onmouseout="this.style.background='rgba(255, 255, 255, 0.05)';">
-                <img src="https://cdn.simpleicons.org/discord/9ca3af" alt="Discord" style="width: 18px; height: 18px; display: block;" />
-              </a>
-              <a href="https://instagram.com/" target="_blank" rel="noopener noreferrer" style="width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, 0.05); display: inline-flex; align-items: center; justify-content: center; text-decoration: none; transition: all 0.2s;" onmouseover="this.style.background='rgba(38, 239, 0, 0.3)';" onmouseout="this.style.background='rgba(255, 255, 255, 0.05)';">
-                <img src="https://cdn.simpleicons.org/instagram/9ca3af" alt="Instagram" style="width: 18px; height: 18px; display: block;" />
+              <a href="https://discord.gg/Zh6n2mQDh7" class="discord-link" target="_blank" rel="noopener noreferrer" style="width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, 0.05); display: inline-flex; align-items: center; justify-content: center; text-decoration: none; transition: all 0.2s;" onmouseover="this.style.background='rgba(38, 239, 0, 0.3)';" onmouseout="this.style.background='rgba(255, 255, 255, 0.05)';">
+                <img src="https://cdn.simpleicons.org/discord/9ca3af" alt="Discord" loading="lazy" style="width: 18px; height: 18px; display: block;" />
               </a>
             </div>
           </div>

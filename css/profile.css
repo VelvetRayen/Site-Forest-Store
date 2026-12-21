@@ -50,7 +50,6 @@ header { transition: all .3s ease; position: fixed; top: 0; left: 0; right: 0; z
 
 .brand-link { display: flex; align-items: center; gap: 12px; }
 
-
 .server-name { font-weight: 800; font-size: 22px; color: #ffffff; }
 
 .nav-links-wrapper { display: flex; align-items: center; gap: 6px; }
@@ -235,3 +234,8 @@ footer { border-top: 1px solid rgba(0, 255, 82, 0.15); padding: 64px 0 32px; col
     .invoice-card, .invoice-card * { color: #000 !important; border-color: #ccc !important; }
     .modal-close, .invoice-actions { display: none !important; }
   }
+
+.trk { display: flex; gap: 8px; margin: 18px 0 0; }
+.trk-step { flex: 1; text-align: center; padding: 8px 6px; border-radius: 10px; font-size: 12px; font-weight: 800; color: var(--text-muted); border: 1px solid rgba(255,255,255,.1); }
+.trk-step.on { color: var(--green-a); background: rgba(0,255,82,.1); border-color: rgba(0,255,82,.35); }
+.trk-step.bad { color: #ff453a; background: rgba(255,69,58,.1); border-color: rgba(255,69,58,.35); }

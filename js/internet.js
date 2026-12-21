@@ -1,4 +1,3 @@
-/* ---------- toast ---------- */
 function showToast(message, iconName = 'check-circle') {
   const container = document.getElementById('toast-container');
   const toast = document.createElement('div');
@@ -13,7 +12,15 @@ function showToast(message, iconName = 'check-circle') {
   }, 3000);
 }
 
-/* ---------- language ---------- */
+function chooseForfait(name) {
+  const input = document.getElementById('forfait-number');
+  const target = input.value.replace(/\D/g, '');
+  if (target.length < 8) { showToast('Entrez un numéro valide (8 chiffres)', 'phone'); input.focus(); return; }
+  const number = FOREST_CONFIG.whatsappNumber.replace(/\D/g, '');
+  const text = `slm, Rayen blhy hachti bell forfait edha "${name}" ll numero edha : ${target}`;
+  window.open(`https://wa.me/${number}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+}
+
 let currentLang = localStorage.getItem('forest_lang') || 'en';
 
 function applyLanguage(lang) {
@@ -50,7 +57,6 @@ function toggleLanguage() {
 
 applyLanguage(currentLang);
 
-/* ---------- background particles ---------- */
 const canvas = document.getElementById('particles-canvas');
 const ctx = canvas.getContext('2d');
 let particlesArray = [];
@@ -109,10 +115,8 @@ function animateParticles() {
 }
 animateParticles();
 
-/* ---------- footer year ---------- */
 document.getElementById('year').textContent = new Date().getFullYear();
 
-/* ---------- mobile menu and quick-access menu ---------- */
 const menuBtn = document.getElementById('menu-btn');
 const mobileMenu = document.getElementById('mobile-menu');
 let menuOpen = false;

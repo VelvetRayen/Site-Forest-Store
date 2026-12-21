@@ -1,4 +1,3 @@
-/* ---------- background particles ---------- */
 const canvas = document.getElementById('particles-canvas');
 const ctx = canvas.getContext('2d');
 let particlesArray = [];
@@ -58,10 +57,9 @@ function animateParticles() {
 }
 animateParticles();
 
-/* ---------- site details ---------- */
 const SITE_CONFIG = {
   serverName: "Forest Store",
-  discordUrl: "https://discord.gg/akJzbRqeK"
+  discordUrl: "https://discord.gg/Zh6n2mQDh7"
 };
 
 document.querySelectorAll('.server-name, .server-name-inline').forEach(el => {
@@ -72,11 +70,9 @@ document.querySelectorAll('.discord-link').forEach(el => {
 });
 document.getElementById('year').textContent = new Date().getFullYear();
 
-/* ---------- startup ---------- */
 setLanguage(currentLang);
 Auth.render();
 
-/* ---------- navbar and mobile menu ---------- */
 const navbar = document.getElementById('navbar');
 window.addEventListener('scroll', () => {
   if (window.scrollY > 50) navbar.classList.add('scrolled');
@@ -107,7 +103,6 @@ document.addEventListener('click', (e) => {
   }
 });
 
-/* ---------- quick-access menu ---------- */
 const quickBtn = document.getElementById('quick-btn');
 const quickMenu = document.getElementById('quick-menu');
 if (quickBtn && quickMenu) {
@@ -122,7 +117,6 @@ if (quickBtn && quickMenu) {
   });
 }
 
-/* ---------- responsive grids ---------- */
 function applyResponsive() {
   const wide = window.innerWidth >= 900;
   const featuresGrid = document.getElementById('features-grid');
@@ -137,35 +131,6 @@ function applyResponsive() {
 }
 applyResponsive();
 window.addEventListener('resize', applyResponsive);
-
-/* ---------- typing effect ---------- */
-let wordIndex = 0, charIndex = 0, isDeleting = false;
-const targetElement = document.getElementById("typed-text");
-
-function typeEffect() {
-  if(!targetElement) return;
-  const wordsList = translations[currentLang].words;
-  const currentWord = wordsList[wordIndex % wordsList.length];
-  if (isDeleting) {
-    targetElement.textContent = currentWord.substring(0, charIndex - 1);
-    charIndex--;
-  } else {
-    targetElement.textContent = currentWord.substring(0, charIndex + 1);
-    charIndex++;
-  }
-
-  let speed = isDeleting ? 60 : 120;
-  if (!isDeleting && charIndex === currentWord.length) {
-    speed = 2000;
-    isDeleting = true;
-  } else if (isDeleting && charIndex === 0) {
-    isDeleting = false;
-    wordIndex = (wordIndex + 1) % wordsList.length;
-    speed = 500;
-  }
-  setTimeout(typeEffect, speed);
-}
-document.addEventListener("DOMContentLoaded", typeEffect);
 
 document.addEventListener("DOMContentLoaded", () => {
   const statsSection = document.getElementById("stats-counter-section");
@@ -214,7 +179,6 @@ document.addEventListener("DOMContentLoaded", () => {
   if (statsSection) observer.observe(statsSection);
 });
 
-/* ---------- Alt + D shortcut ---------- */
 document.addEventListener('keydown', e => {
   if (!e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.code !== 'KeyD' && (e.key || '').toLowerCase() !== 'd') return;
@@ -224,7 +188,6 @@ document.addEventListener('keydown', e => {
   window.location.assign('/admin');
 });
 
-/* ---------- hot offers ---------- */
 const HOT_BASE = ((window.FOREST_CONFIG && FOREST_CONFIG.apiBaseUrl) || '').replace(/\/+$/, '');
 let hotData = null;
 
@@ -266,8 +229,6 @@ function renderHotOffers() {
   document.getElementById('hot-offers').hidden = !items.length;
   document.getElementById('hero-grid').classList.toggle('has-offers', items.length > 0);
   document.getElementById('hot-list').replaceChildren(...items.map(hotRow));
-  const live = document.getElementById('discord-offers-container');
-  if (live) live.replaceChildren(...items.map(hotRow));
   if (hotData) {
     const cta = document.getElementById('hot-cta');
     const label = cta.querySelector('span');

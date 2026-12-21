@@ -1,4 +1,3 @@
-/* ---------- translations (English / Arabic) ---------- */
 const translations = {
   en: {
     navHome: "Home",
@@ -10,7 +9,6 @@ const translations = {
     heroBadge: "The Premier Discord Marketplace in the MENA Region",
     heroDesc: "The Best Choose To You",
     joinDiscord: "Join Discord",
-    buyNow: "Add to Panel",
     feat1Title: "Instant Delivery",
     feat1Desc: "Get your codes within seconds",
     feat2Title: "Secure Payments",
@@ -40,12 +38,10 @@ const translations = {
     payTitle1: "Secure",
     payTitle2: "Payments",
     paySub: "We Have Many Secure Payments .",
-    liveOffers: "Live Offers",
     hotOffers: "Hot Offers",
     hotLimited: "Limited Time",
     hotFrom: "STARTING FROM",
     hotViewAll: "View All Offers",
-    bannerSub: "Instant delivery on premium digital essentials. Live updates synced directly from our Discord bot!",
     qaStore: "Store",
     qaForfaits: "ForFaits",
     qaTax: "Tax",
@@ -65,8 +61,6 @@ const translations = {
     onlineStatus: "Online 24/7",
     instantDeliv: "Instant Delivery",
     secPayment: "Secure Payment",
-    heroSub: "Digital Solutions & Services",
-    words: ["Fast & Trust", "Top Quality", "Experience", "Trusted Expertise", "Community Approved"],
     features: [
       { icon: 'layers', title: 'Tailored Digital Solutions', desc: 'We engineer custom systems engineered specifically to match your brand identity, community workflow, and business goals.' },
       { icon: 'lock', title: 'Enterprise-Grade Security', desc: 'Built with bulletproof code architectures and hosted on ultra-secure infrastructure ensuring maximum uptime and data integrity.' },
@@ -102,7 +96,6 @@ const translations = {
     heroBadge: "المتجر الأول لبوتات ديسكورد والخدمات الرقمية في الوطن العربي",
     heroDesc: "الخيار الأفضل والأنسب لك دائماً",
     joinDiscord: "دخول سيرفر ديسكورد",
-    buyNow: "أضف إلى اللوحة",
     feat1Title: "تسليم فوري",
     feat1Desc: "احصل على طلبك خلال ثوانٍ معدودة",
     feat2Title: "دفع آمن 100%",
@@ -132,12 +125,10 @@ const translations = {
     payTitle1: "وسائل دفع",
     payTitle2: "آمنة ومتنوعة",
     paySub: "نوفر لك العديد من وسائل الدفع المحلية والدولية الآمنة.",
-    liveOffers: "العروض الحية",
     hotOffers: "العروض الساخنة",
     hotLimited: "لفترة محدودة",
     hotFrom: "ابتداءً من",
     hotViewAll: "عرض كل العروض",
-    bannerSub: "تسليم فوري ومباشر لأفضل المنتجات الرقمية، تحديثات مباشرة ومزامنة مع بوت الديسكورد!",
     qaStore: "المتجر",
     qaForfaits: "العروض",
     qaTax: "الضرائب",
@@ -157,8 +148,6 @@ const translations = {
     onlineStatus: "متواجدون 24/7",
     instantDeliv: "تسليم فوري",
     secPayment: "دفع آمن",
-    heroSub: "حلول وخدمات رقمية متكاملة",
-    words: ["سرعة وثقة", "أعلى جودة", "خبرة طويلة", "خدمة موثوقة", "معتمد من المجتمع"],
     features: [
       { icon: 'layers', title: 'حلول رقمية مخصصة', desc: 'نطور أنظمة مخصصة بالكامل لتناسب هوية براندك، وبنية مجتمعك وأهداف عملك.' },
       { icon: 'lock', title: 'أمان عالي المستوى', desc: 'أنظمة مبرمجة بأعلى معايير الأمان ومستضافة على سيرفرات فائقة السرعة والحماية.' },
@@ -186,13 +175,10 @@ const translations = {
   }
 };
 
-/* ---------- language state ---------- */
-// One language key for the whole site (migrates the older per-page keys).
 let currentLang = ['en', 'ar'].find(l => l === localStorage.getItem('forest_lang')) ||
   ['en', 'ar'].find(l => l === localStorage.getItem('site_lang')) ||
   ['en', 'ar'].find(l => l === localStorage.getItem('app_lang')) || 'en';
 
-/* ---------- apply language ---------- */
 function setLanguage(lang) {
   currentLang = lang;
   localStorage.setItem('forest_lang', lang);
@@ -252,7 +238,7 @@ function setLanguage(lang) {
         ${s.badge ? `<span style="position:absolute; top:18px; ${isAr ? 'left:18px;' : 'right:18px;'} background:rgba(0,255,82,.1); border:1px solid rgba(0,255,82,.3); color:var(--green-a); font-size:10px; font-weight:800; padding:4px 10px; border-radius:9999px; text-transform:uppercase; letter-spacing:0.05em;">${s.badge}</span>` : ''}
         <div>
           <div style="width:60px; height:60px; border-radius:16px; background:rgba(10, 13, 10, 0.8); border:1px solid rgba(0,255,82,.3); display:flex; align-items:center; justify-content:center; padding:10px; margin-bottom:20px; box-shadow: 0 0 15px rgba(0,255,82,0.15);">
-            <img src="${s.logo}" alt="${s.title}" style="max-width:100%; max-height:100%; object-fit:contain;" onerror="this.onerror=null; this.src='https://cdn-icons-png.flaticon.com/512/893/893081.png';" />
+            <img src="${s.logo}" alt="${s.title}" loading="lazy" decoding="async" style="max-width:100%; max-height:100%; object-fit:contain;" onerror="this.onerror=null; this.src='https://cdn-icons-png.flaticon.com/512/893/893081.png';" />
           </div>
           <h3 style="color:#fff; font-weight:800; font-size:20px; margin:0 0 8px 0; letter-spacing:-0.02em;">${s.title}</h3>
           <p style="color:#9ca3af; font-size:13px; line-height:1.6; margin:0;">${s.desc}</p>
@@ -268,7 +254,6 @@ function setLanguage(lang) {
   if (window.lucide) lucide.createIcons();
 }
 
-/* ---------- language toggle buttons ---------- */
 document.getElementById('lang-toggle-btn').addEventListener('click', () => {
   setLanguage(currentLang === 'en' ? 'ar' : 'en');
 });
