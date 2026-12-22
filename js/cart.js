@@ -142,10 +142,6 @@
     toastTimer = setTimeout(function () { toastEl.classList.remove('is-visible'); }, 7000);
   }
 
-  function needsPackSelection(product) {
-    return !(product.variants && product.variants.length) && /^\s*from\s/i.test(String(product.price || ''));
-  }
-
   function sync(products) {
     if (!Array.isArray(products) || !products.length) return false;
     try { localStorage.setItem(SYNCED_KEY, String(Date.now())); } catch (e) {}
@@ -155,7 +151,7 @@
     items = items.filter(function (item) {
       var product = products.filter(function (p) { return p.id === item.id; })[0];
       var label = item.title + (item.variant ? ' (' + item.variant + ')' : '');
-      if (!product || !product.inStock || needsPackSelection(product)) { changed = true; removed.push(label); return false; }
+      if (!product || !product.inStock) { changed = true; removed.push(label); return false; }
       var variant = null;
       if (product.variants && product.variants.length) {
         variant = product.variants.filter(function (v) { return v.title === item.variant; })[0];

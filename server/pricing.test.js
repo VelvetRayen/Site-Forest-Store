@@ -52,10 +52,12 @@ test('starting price comes from the cheapest variant', () => {
   assert.equal(withStartingPrice({ price: '$4.00' }).price, '$4.00');
 });
 
-test('"From" products without variants cannot be ordered at the minimum price', () => {
+test('"From" products without variants are ordered at that price and marked to be confirmed', () => {
   assert.ok(needsPackSelection({ price: 'From $3.00' }));
   assert.ok(!needsPackSelection({ price: 'From $3.00', variants: [{ title: 'a', price: '$3.00' }] }));
-  assert.match(computeOrder([{ id: 'p', qty: 1 }], [{ id: 'p', title: 'PUBG', price: 'From $3.00', inStock: true }]).error, /pack selection/);
+  const order = computeOrder([{ id: 'p', qty: 1 }], [{ id: 'p', title: 'PUBG', price: 'From $3.00', inStock: true }]);
+  assert.strictEqual(order.total, '$3.00');
+  assert.match(order.items[0].variant, /to be confirmed/);
 });
 
 test('every product in catalog.json passes validation', () => {

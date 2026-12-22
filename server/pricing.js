@@ -56,7 +56,7 @@ function withStartingPrice(product) {
   return derived ? Object.assign({}, product, { price: derived }) : product;
 }
 
-// "From $3.00" with no variants to choose from would silently charge the minimum for any pack.
+// "From $3.00" with no variants: the listed price is only the minimum.
 function needsPackSelection(product) {
   const hasVariants = Array.isArray(product.variants) && product.variants.length > 0;
   return !hasVariants && FROM_PATTERN.test(String(product.price || ''));
@@ -77,12 +77,10 @@ function computeOrder(requested, catalog) {
     const product = byId.get(String(raw.id));
     if (!product) return { error: 'Unknown product: ' + String(raw.id).slice(0, 40) };
     if (!product.inStock) return { error: product.title + ' is out of stock' };
-    if (needsPackSelection(product)) {
-      return { error: product.title + ' needs a pack selection. Please contact us on Discord to order it.' };
-    }
 
     let label = product.price;
-    let variantTitle = '';
+    // "From" price without packs: order it at that price, and say so on the order.
+    let variantTitle = needsPackSelection(product) ? 'Starting price, to be confirmed' : '';
     const variants = product.variants || [];
     if (variants.length) {
       const v = variants.find(x => x.title === raw.variant);

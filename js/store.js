@@ -1,62 +1,3 @@
-const canvas = document.getElementById('particles-canvas');
-const ctx = canvas.getContext('2d');
-let particlesArray = [];
-
-function resizeCanvas() {
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
-}
-resizeCanvas();
-window.addEventListener('resize', resizeCanvas);
-
-class Particle {
-  constructor() {
-    this.x = Math.random() * canvas.width;
-    this.y = Math.random() * canvas.height;
-    this.size = Math.random() * 2.5 + 0.5;
-    this.speedX = (Math.random() - 0.5) * 0.6;
-    this.speedY = (Math.random() - 0.5) * 0.6;
-    this.opacity = Math.random() * 0.6 + 0.2;
-  }
-  update() {
-    this.x += this.speedX;
-    this.y += this.speedY;
-
-    if (this.x > canvas.width) this.x = 0;
-    else if (this.x < 0) this.x = canvas.width;
-    if (this.y > canvas.height) this.y = 0;
-    else if (this.y < 0) this.y = canvas.height;
-  }
-  draw() {
-    ctx.fillStyle = `rgba(0, 255, 82, ${this.opacity})`;
-    ctx.shadowBlur = 10;
-    ctx.shadowColor = '#00ff52';
-    ctx.beginPath();
-    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.shadowBlur = 0;
-  }
-}
-
-function initParticles() {
-  particlesArray = [];
-  const particleCount = Math.floor((canvas.width * canvas.height) / 18000);
-  for (let i = 0; i < particleCount; i++) {
-    particlesArray.push(new Particle());
-  }
-}
-initParticles();
-
-function animateParticles() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  particlesArray.forEach(p => {
-    p.update();
-    p.draw();
-  });
-  requestAnimationFrame(animateParticles);
-}
-animateParticles();
-
 const CATALOG_CACHE_KEY = 'forest_catalog_cache';
 
 const STORE_LABELS = {
@@ -80,6 +21,7 @@ function safeUrl(url) {
 function safeIcon(name) {
   return /^[a-z0-9-]{1,40}$/.test(String(name || '')) ? name : 'box';
 }
+// No packs to choose from and a "From" price: the final amount is confirmed by the seller.
 function needsQuote(product) {
   return !(product.variants && product.variants.length) && /^\s*from\s/i.test(String(product.price || ''));
 }
@@ -169,13 +111,10 @@ function getFilteredProducts() {
 }
 
 function productCard(p) {
-  const quote = needsQuote(p);
   const id = esc(p.id);
   const features = (Array.isArray(p.features) ? p.features : []).slice(0, 2).map(f =>
     `<li><i data-lucide="check"></i><span>${esc(f)}</span></li>`).join('');
-  const action = quote
-    ? `<a class="btn-primary p-buy" href="${esc(FOREST_CONFIG.discordInvite)}" target="_blank" rel="noopener noreferrer"><span>Contact us</span><i data-lucide="message-circle"></i></a>`
-    : `<button type="button" class="btn-primary p-buy" data-action="buy" data-id="${id}" ${!p.inStock ? 'disabled' : ''}><span>${p.inStock ? esc(label('addToCart')) : 'Sold Out'}</span><i data-lucide="${p.inStock ? 'plus' : 'slash'}"></i></button>`;
+  const action = `<button type="button" class="btn-primary p-buy" data-action="buy" data-id="${id}" ${!p.inStock ? 'disabled' : ''}><span>${p.inStock ? esc(label('addToCart')) : 'Sold Out'}</span><i data-lucide="${p.inStock ? 'plus' : 'slash'}"></i></button>`;
   return `
     <article class="card-hover p-card${p.inStock ? '' : ' is-sold-out'}" data-product="${id}">
       <div class="p-media">
@@ -294,7 +233,7 @@ function showDetails(productId) {
   const p = PRODUCTS.find(item => item.id === productId);
   if (!p) return;
   const features = (Array.isArray(p.features) ? p.features : []).map(f => `<li>✓ ${esc(f)}</li>`).join('');
-  const canBuy = p.inStock && !needsQuote(p);
+  const canBuy = p.inStock;
   document.body.insertAdjacentHTML('beforeend', `
     <div class="modal-overlay active" id="details-modal" role="dialog" aria-modal="true" aria-labelledby="details-title">
       <div class="modal-card">
@@ -304,7 +243,6 @@ function showDetails(productId) {
         <p style="color:var(--green-a); font-weight:900; font-size:20px;">${esc(p.price)}</p>
         <div style="display:flex; gap:10px;">
           ${canBuy ? `<button type="button" class="btn-primary details-action" data-buy>${esc(label('addToCart'))}</button>` : ''}
-          ${needsQuote(p) ? `<a class="btn-primary details-action" href="${esc(FOREST_CONFIG.discordInvite)}" target="_blank" rel="noopener noreferrer">Contact us</a>` : ''}
           <button type="button" class="details-action details-close" data-close>Close</button>
         </div>
       </div>
@@ -476,7 +414,7 @@ function openOrderModal(productId, options) {
   if (!(options && options.skipAuth) && !requireLogin()) return;
 
   const product = PRODUCTS.find(p => p.id === productId);
-  if (!product || !product.inStock || needsQuote(product)) return;
+  if (!product || !product.inStock) return;
   currentSelectedProduct = product;
   checkoutMode = 'single';
   document.getElementById('cart-summary').style.display = 'none';
@@ -526,13 +464,13 @@ function addToCartFromModal() {
 
 function addToCartFromCard(productId) {
   const product = PRODUCTS.find(p => p.id === productId);
-  if (!product || !product.inStock || needsQuote(product)) return;
+  if (!product || !product.inStock) return;
   if (product.variants && product.variants.length > 0) {
     openOrderModal(productId, { skipAuth: true });
     return;
   }
   Cart.add(product, null);
-  showToast('🛒 Added to cart', product.title);
+  showToast('🛒 Added to cart', product.title + (needsQuote(product) ? ' - starting price, final amount to be confirmed' : ''));
 }
 
 function openCartCheckout() {
@@ -551,7 +489,9 @@ function openCartCheckout() {
     const row = document.createElement('div');
     row.style.cssText = 'display:flex; justify-content:space-between; gap:12px;';
     const name = document.createElement('span');
-    name.textContent = `${i.qty}× ${i.title}${i.variant ? ' (' + i.variant + ')' : ''}`;
+    const listed = PRODUCTS.find(p => p.id === i.id);
+    const note = listed && needsQuote(listed) ? ' - starting price, to be confirmed' : '';
+    name.textContent = `${i.qty}× ${i.title}${i.variant ? ' (' + i.variant + ')' : ''}${note}`;
     const price = document.createElement('span');
     price.style.cssText = 'color:var(--green-a); font-weight:800; white-space:nowrap;';
     price.textContent = Cart.formatAmount(i.amount * i.qty, i.currency);
@@ -918,20 +858,6 @@ if (menuBtn) {
   document.addEventListener('click', (e) => {
     if (menuOpen && !mobileMenu.contains(e.target) && e.target !== menuBtn) {
       setMenuOpen(false);
-    }
-  });
-}
-
-const quickBtn = document.getElementById('quick-btn');
-const quickMenu = document.getElementById('quick-menu');
-if (quickBtn && quickMenu) {
-  quickBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    quickMenu.classList.toggle('active');
-  });
-  document.addEventListener('click', (e) => {
-    if (quickMenu.classList.contains('active') && !quickMenu.contains(e.target) && e.target !== quickBtn) {
-      quickMenu.classList.remove('active');
     }
   });
 }

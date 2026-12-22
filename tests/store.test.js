@@ -11,7 +11,7 @@ let html=vm.runInContext('productCard',ctx)(evil);
 assert(!/<img src=x|<script>|<svg onload|<b>|<i>f/.test(html),'raw HTML leaked');
 assert(!html.includes('javascript:alert'),'unsafe url');
 assert(!/\son(click|error|mouseover|load|change)=/i.test((html.match(/<[^>]+>/g)||[]).join(' ').replace(/"[^"]*"/g,'""')),'inline handler');
-assert(html.includes('Contact us') && !html.includes('btn-cart-add'),'quote product should show Contact us, no cart');
+assert(html.includes('data-action="buy"') && !html.includes('Contact us'),'From-price product has Add to cart');
 const ok=vm.runInContext('productCard',ctx)({id:'bot',title:'Bot',price:'$15.00',inStock:true,icon:'bot',features:[],variants:[]});
 assert(ok.includes('data-action="buy" data-id="bot"')&&ok.includes('$15.00'));
 console.log('store.js card escaping/quote handling: OK');
@@ -33,9 +33,9 @@ assert.equal(Cart.count(),4);
 const changed=Cart.sync([{id:'b',title:'Netflix',inStock:true,price:'From 16 TND',variants:[{title:'1M',price:'20 TND'}]},{id:'c',title:'PUBG',inStock:true,price:'From $3.00',variants:[]}]);
 assert.equal(changed,true);
 const left=Cart.getItems();
-assert.equal(left.length,1,'removed gone + quote-only items');assert.equal(left[0].amount,20,'repriced');
+assert.equal(left.length,2,'removed gone items, From-price item kept');assert.equal(left[0].amount,20,'repriced');
 assert(Number(store.forest_cart_synced_at)>0,'sync timestamp stored');
-console.log('cart.js sync (remove unavailable/quote-only, reprice, timestamp): OK');
+console.log('cart.js sync (remove unavailable, reprice, timestamp): OK');
 
 // ---------- Add to cart label (en / fr / ar)
 {

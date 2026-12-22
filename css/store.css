@@ -44,16 +44,6 @@ a {
       box-shadow: 0 0 10px var(--green-a);
     }
 
-#particles-canvas {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 100vh;
-      pointer-events: none;
-      z-index: 1;
-    }
-
 .text-gradient {
       background: linear-gradient(135deg, var(--green-a), var(--green-b), var(--green-c));
       -webkit-background-clip: text;
@@ -356,70 +346,6 @@ a.filter-btn {
       background: rgba(255, 59, 48, 0.4);
       color: #fff;
     }
-
-.quick-access-wrapper {
-    position: fixed;
-    bottom: 24px;
-    right: 24px;
-    z-index: 999;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-  }
-
-.quick-access-btn {
-    width: 52px;
-    height: 52px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, var(--green-c), var(--green-a));
-    border: none;
-    color: #000;
-    cursor: pointer;
-    box-shadow: 0 0 20px var(--green-glow);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.3s ease;
-  }
-
-.quick-access-btn:hover {
-    transform: scale(1.1);
-    box-shadow: 0 0 30px var(--green-a);
-  }
-
-.quick-access-menu {
-    display: none;
-    flex-direction: column;
-    gap: 8px;
-    margin-bottom: 12px;
-    background: rgba(10, 13, 10, 0.95);
-    border: 1px solid rgba(0, 255, 82, 0.3);
-    padding: 12px;
-    border-radius: 14px;
-    backdrop-filter: blur(10px);
-    box-shadow: 0 10px 25px rgba(0,0,0,0.8);
-  }
-
-.quick-access-menu.active {
-    display: flex;
-  }
-
-.quick-access-item {
-    color: #fff;
-    font-size: 13px;
-    font-weight: 700;
-    padding: 6px 12px;
-    border-radius: 8px;
-    transition: background 0.2s ease;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-.quick-access-item:hover {
-    background: rgba(0, 255, 82, 0.15);
-    color: var(--green-a);
-  }
 
 .product-img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease; }
 .card-hover:hover .product-img { transform: scale(1.08); }
