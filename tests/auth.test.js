@@ -150,17 +150,9 @@ function envLoggedIn(url,box){
   ctx.window.window=ctx.window;vm.createContext(ctx);vm.runInContext(src,ctx);return ctx;
 }
 const std=['/','/terms','/store','/review','/faq'];
-test('logged in: exactly one Profile link is added to a menu that has none',()=>{
+test('logged in: no Profile link is added to the header menu',()=>{
   const box=fakeMenu(std);envLoggedIn('https://shop.test/store',box);
-  const p=box.links.filter(a=>a.attrs.href==='/profile');assert.strictEqual(p.length,1);assert.strictEqual(p[0].text,'Profile');
-});
-test('logged in on /profile: one Profile link, marked active, no duplicate despite legacy hrefs',()=>{
-  for(const legacy of ['profile.html','/profile.html','/profile','profile']){
-    const box=fakeMenu([...std,legacy]);envLoggedIn('https://shop.test/profile',box);
-    const p=box.links.filter(a=>/profile/.test(a.attrs.href));assert.strictEqual(p.length,1,'legacy '+legacy);
-  }
-  const box=fakeMenu(std);envLoggedIn('https://shop.test/profile.html',box);
-  const p=box.links.find(a=>a.attrs.href==='/profile');assert.ok(p.cls.has('active'));assert.strictEqual(p.attrs['aria-current'],'page');
+  assert.ok(!box.links.some(a=>a.attrs.href==='/profile'));
 });
 test('dedupe removes repeated links to the same page but keeps different anchors',()=>{
   const box=fakeMenu(['/','/store','store.html','/store','/#about','/#hero','/#about']);envLoggedIn('https://shop.test/faq',box);

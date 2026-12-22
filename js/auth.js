@@ -228,14 +228,23 @@
   var style = document.createElement('style');
   style.id = 'forest-auth-style';
   style.textContent =
-    'html.auth-out a[href="/profile"]{display:none!important}' +
     'html.auth-in #auth-container>a,html.auth-in #auth-container-mobile>a,' +
     'html.auth-in #discord-auth-container>a,html.auth-in #discord-auth-container-mobile>a{display:none!important}' +
-    '.user-profile-container{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.05);border:1px solid rgba(0,255,82,.3);padding:4px 12px 4px 6px;border-radius:12px;box-shadow:0 0 15px rgba(0,255,82,.15)}' +
+    'html.auth-in .quick-access-wrapper{display:none!important}' +
+    'details.user-profile-container{display:block;position:relative;padding:0;background:none;border:0;box-shadow:none}' +
+    '.user-trigger{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;background:rgba(255,255,255,.05);border:1px solid rgba(0,255,82,.3);padding:4px 12px 4px 6px;border-radius:12px;box-shadow:0 0 15px rgba(0,255,82,.15)}' +
+    '.user-trigger::-webkit-details-marker{display:none}' +
+    '.user-trigger::after{content:"";width:6px;height:6px;border:solid #00ff52;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .2s}' +
+    '[open]>.user-trigger::after{transform:translateY(2px) rotate(225deg)}' +
     '.user-avatar{width:32px;height:32px;border-radius:50%;border:2px solid var(--green-a,#00ff52);object-fit:cover}' +
     '.user-name{font-size:14px;font-weight:700;color:#fff;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
-    '.btn-logout{background:rgba(255,59,48,.2);border:1px solid rgba(255,59,48,.4);color:#ff453a;padding:4px 8px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:700;transition:all .2s ease}' +
-    '.btn-logout:hover{background:rgba(255,59,48,.4);color:#fff}';
+    '.user-menu{position:absolute;top:calc(100% + 10px);inset-inline-end:0;z-index:1001;min-width:200px;display:flex;flex-direction:column;gap:4px;padding:8px;background:#0a0d0a;border:1px solid rgba(0,255,82,.3);border-radius:14px;box-shadow:0 10px 25px rgba(0,0,0,.8)}' +
+    '.user-menu-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border:0;border-radius:8px;background:none;color:#fff;font:700 13px Cairo,system-ui,sans-serif;text-decoration:none;cursor:pointer}' +
+    '.user-menu-item:hover,.user-menu-item[aria-current]{background:rgba(0,255,82,.15);color:#00ff52}' +
+    '.user-menu-item:first-child{margin-bottom:4px;border-bottom:1px solid rgba(255,255,255,.1);border-radius:8px 8px 0 0}' +
+    '.user-menu-item.logout{margin-top:4px;border-top:1px solid rgba(255,255,255,.1);border-radius:0 0 8px 8px;color:#ff453a}' +
+    '.user-menu-item.logout:hover{background:rgba(255,59,48,.2);color:#ff453a}' +
+    '#auth-container-mobile .user-menu,#discord-auth-container-mobile .user-menu{position:static;margin-top:8px}';
   document.head.appendChild(style);
 
   function isClosed(el) {
@@ -244,41 +253,6 @@
       el = el.parentElement;
     }
     return false;
-  }
-
-  function hasRoute(box, key) {
-    var links = box.querySelectorAll('a[href]');
-    for (var i = 0; i < links.length; i++) if (routeOf(links[i].getAttribute('href')) === key) return true;
-    return false;
-  }
-
-  function addProfileLink(box, itemSel, build, final) {
-    if (!box || hasRoute(box, 'profile') || !(final || isClosed(box))) return;
-    var items = box.querySelectorAll(itemSel), last = items[items.length - 1];
-    if (!last) return;
-    last.parentNode.insertBefore(build(last), last.nextSibling);
-  }
-
-  function injectProfileLinks(final) {
-    var active = pageKey(location.pathname) === 'profile';
-    function navLink(model) {
-      var a = model.cloneNode(false);
-      ['id', 'data-i18n', 'data-key', 'data-en', 'data-ar'].forEach(function (n) { a.removeAttribute(n); });
-      a.classList.remove('active');
-      if (active) { a.classList.add('active'); a.setAttribute('aria-current', 'page'); }
-      a.setAttribute('href', '/profile');
-      a.setAttribute('data-en', 'Profile'); a.setAttribute('data-ar', 'الملف الشخصي');
-      a.textContent = 'Profile';
-      return a;
-    }
-    addProfileLink(document.querySelector('nav.nav-links-wrapper'), 'a.nav-link', navLink, final);
-    addProfileLink(document.getElementById('mobile-menu'), 'a.nav-link', navLink, final);
-    addProfileLink(document.getElementById('quick-menu'), 'a.quick-access-item', function (model) {
-      var a = model.cloneNode(false);
-      a.setAttribute('href', '/profile');
-      a.innerHTML = USER_ICON + ' <span>Profile</span>';
-      return a;
-    }, final);
   }
 
   function dedupeMenuLinks() {
@@ -295,17 +269,53 @@
     });
   }
 
+  var MENU = [
+    ['profile', 'Profile', 'الملف الشخصي', '<circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/>'],
+    ['store', 'Store', 'المتجر', '<path d="M5 8h14l1 13H4zM9 8a3 3 0 0 1 6 0"/>', 'qaStore'],
+    ['internet', 'ForFaits', 'العروض', '<path d="M7 4v16m-3-3 3 3 3-3M17 20V4m-3 3 3-3 3 3"/>', 'qaForfaits'],
+    ['tax', 'Tax', 'الضرائب', '<path d="M5 3h14v18H5zM8 7h8M8 12h1m6 0h1m-8 4h1m6 0h1"/>', 'qaTax'],
+    ['terms', 'Rules', 'القوانين', '<path d="M12 3v18M7 21h10M4 7h16M4 7l-2 6h6L6 7m12 0-2 6h6l-2-6"/>', 'qaRules']
+  ];
+
+  function menuItem(el, en, ar, path, key) {
+    el.className = 'user-menu-item';
+    el.innerHTML = USER_ICON.replace(/>.*<\/svg>/, '>' + path + '</svg>') + '<span></span>';
+    var span = el.lastChild;
+    span.textContent = document.documentElement.lang === 'ar' ? ar : en;
+    span.setAttribute('data-en', en); span.setAttribute('data-ar', ar);
+    if (key) span.setAttribute('data-i18n', key);
+    return el;
+  }
+
   function buildProfile(user) {
-    var wrap = document.createElement('div'); wrap.className = 'user-profile-container';
-    var img = document.createElement('img'); img.className = 'user-avatar'; img.alt = user.name;
+    var wrap = document.createElement('details'); wrap.className = 'user-profile-container';
+    var trigger = document.createElement('summary'); trigger.className = 'user-trigger';
+    var img = document.createElement('img'); img.className = 'user-avatar'; img.alt = '';
     img.src = user.avatar || DEFAULT_AVATAR;
     img.onerror = function () { img.onerror = null; img.src = DEFAULT_AVATAR; };
     var span = document.createElement('span'); span.className = 'user-name'; span.textContent = user.name;
-    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn-logout';
-    btn.textContent = 'Logout'; btn.addEventListener('click', logout);
-    wrap.appendChild(img); wrap.appendChild(span); wrap.appendChild(btn);
+    var menu = document.createElement('div'); menu.className = 'user-menu';
+    MENU.forEach(function (m) {
+      var a = menuItem(document.createElement('a'), m[1], m[2], m[3], m[4]);
+      a.href = PAGES[m[0]];
+      if (pageKey(location.pathname) === m[0]) a.setAttribute('aria-current', 'page');
+      menu.appendChild(a);
+    });
+    var btn = menuItem(document.createElement('button'), 'Logout', 'تسجيل الخروج', '<path d="M9 21H4V3h5m7 14 5-5-5-5m5 5H9"/>');
+    btn.type = 'button'; btn.className += ' logout'; btn.addEventListener('click', logout);
+    menu.appendChild(btn);
+    trigger.appendChild(img); trigger.appendChild(span);
+    wrap.appendChild(trigger); wrap.appendChild(menu);
     return wrap;
   }
+
+  function closeMenus(e) {
+    document.querySelectorAll('.user-profile-container[open]').forEach(function (d) {
+      if (e.key === 'Escape' || (e.type === 'click' && !d.contains(e.target))) d.open = false;
+    });
+  }
+  document.addEventListener('click', closeMenus);
+  document.addEventListener('keydown', closeMenus);
 
   function buildLoginButton(kind) {
     var a = document.createElement('a'); a.href = loginUrl(); a.className = 'btn-primary';
@@ -338,7 +348,6 @@
 
   function apply(final) {
     if (IS_LOGIN_PAGE) return;
-    if (current) injectProfileLinks(final);
     renderSlots(current, final);
     if (final) {
       dedupeMenuLinks();

@@ -12,13 +12,15 @@
       title: 'Your Cart', empty: 'Your cart is empty', browse: 'Browse the store', total: 'Total',
       checkout: 'Checkout', clear: 'Clear cart', remove: 'Remove', open: 'Open cart', close: 'Close cart',
       inc: 'Increase quantity', dec: 'Decrease quantity', one: 'item', many: 'items',
-      removedTitle: 'Cart updated', removedBody: 'No longer available, removed from your cart:', repriced: 'Some prices changed, please review your cart.'
+      removedTitle: 'Cart updated', removedBody: 'No longer available, removed from your cart:', repriced: 'Some prices changed, please review your cart.',
+      each: 'each', confirm: 'Click again to clear'
     },
     ar: {
       title: 'سلة التسوق', empty: 'سلتك فارغة', browse: 'تصفح المتجر', total: 'الإجمالي',
       checkout: 'إتمام الطلب', clear: 'تفريغ السلة', remove: 'إزالة', open: 'فتح السلة', close: 'إغلاق السلة',
       inc: 'زيادة الكمية', dec: 'تقليل الكمية', one: 'منتج', many: 'منتجات',
-      removedTitle: 'تم تحديث السلة', removedBody: 'لم يعد متوفراً وتمت إزالته من سلتك:', repriced: 'تغيرت بعض الأسعار، يرجى مراجعة سلتك.'
+      removedTitle: 'تم تحديث السلة', removedBody: 'لم يعد متوفراً وتمت إزالته من سلتك:', repriced: 'تغيرت بعض الأسعار، يرجى مراجعة سلتك.',
+      each: 'للقطعة', confirm: 'اضغط مجدداً للتأكيد'
     }
   };
 
@@ -236,28 +238,44 @@
     var info = el('div', 'cart-item-info');
     info.appendChild(el('span', 'cart-item-title', item.title));
     if (item.variant) info.appendChild(el('span', 'cart-item-variant', item.variant));
-    info.appendChild(el('span', 'cart-item-price', formatAmount(item.amount * item.qty, item.currency)));
+    info.appendChild(el('span', 'cart-item-variant', formatAmount(item.amount, item.currency) + ' ' + t('each')));
+
+    function button(className, action, label, icon, onClick) {
+      var btn = iconButton(className, label + ': ' + item.title, icon, onClick);
+      btn.dataset.focus = action + item.key;
+      return btn;
+    }
 
     var qty = el('div', 'cart-qty');
-    qty.appendChild(iconButton('cart-qty-btn', t('dec'), ICONS.minus, function () { setQty(item.key, item.qty - 1); }));
+    var dec = button('cart-qty-btn', 'dec', t('dec'), ICONS.minus, function () { setQty(item.key, item.qty - 1); });
+    var inc = button('cart-qty-btn', 'inc', t('inc'), ICONS.plus, function () { setQty(item.key, item.qty + 1); });
+    dec.disabled = item.qty <= 1;
+    inc.disabled = item.qty >= MAX_QTY;
+    qty.appendChild(dec);
     qty.appendChild(el('span', 'cart-qty-value', String(item.qty)));
-    var inc = iconButton('cart-qty-btn', t('inc'), ICONS.plus, function () { setQty(item.key, item.qty + 1); });
-    if (item.qty >= MAX_QTY) inc.disabled = true;
     qty.appendChild(inc);
-
-    var side = el('div', 'cart-item-side');
-    side.appendChild(iconButton('cart-remove-btn', t('remove'), ICONS.trash, function () { remove(item.key); }));
-    side.appendChild(qty);
 
     row.appendChild(img);
     row.appendChild(info);
-    row.appendChild(side);
+    row.appendChild(button('cart-remove-btn', 'del', t('remove'), ICONS.trash, function () { remove(item.key); }));
+    row.appendChild(qty);
+    row.appendChild(el('strong', 'cart-item-price', formatAmount(item.amount * item.qty, item.currency)));
     return row;
+  }
+
+  var confirmTimer = 0;
+  function askClear() {
+    if (confirmTimer) { clear(); return els.drawer.focus(); }
+    els.clear.textContent = t('confirm');
+    confirmTimer = setTimeout(render, 3000);
   }
 
   function render() {
     if (!els) return;
     var n = count();
+    var focused = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.focus;
+    clearTimeout(confirmTimer);
+    confirmTimer = 0;
 
     els.badges.forEach(function (badge) {
       badge.textContent = n > 99 ? '99+' : String(n);
@@ -288,6 +306,13 @@
     els.totalValue.textContent = totalLabel();
     els.clear.textContent = t('clear');
     els.checkout.textContent = t('checkout');
+
+    if (focused) {
+      var next = Array.prototype.filter.call(els.body.querySelectorAll('[data-focus]'), function (b) {
+        return b.dataset.focus === focused && !b.disabled;
+      })[0];
+      (next || els.drawer).focus();
+    }
   }
 
   function bump() {
@@ -311,7 +336,7 @@
     els.drawer.classList.add('is-open');
     els.drawer.setAttribute('aria-hidden', 'false');
     document.documentElement.classList.add('cart-open');
-    els.close.focus();
+    els.drawer.focus();
   }
 
   function close() {
@@ -336,7 +361,7 @@
     if (!focusable.length) return;
     var first = focusable[0];
     var last = focusable[focusable.length - 1];
-    if (e.shiftKey && document.activeElement === first) {
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === els.drawer)) {
       e.preventDefault();
       last.focus();
     } else if (!e.shiftKey && document.activeElement === last) {
@@ -417,12 +442,12 @@
     var actions = el('div', 'cart-actions');
     var clearBtn = el('button', 'cart-btn cart-btn-ghost');
     clearBtn.type = 'button';
-    clearBtn.addEventListener('click', clear);
+    clearBtn.addEventListener('click', askClear);
     var checkoutBtn = el('button', 'cart-btn cart-btn-primary');
     checkoutBtn.type = 'button';
     checkoutBtn.addEventListener('click', checkout);
-    actions.appendChild(clearBtn);
     actions.appendChild(checkoutBtn);
+    actions.appendChild(clearBtn);
     footer.appendChild(totalRow);
     footer.appendChild(actions);
 
