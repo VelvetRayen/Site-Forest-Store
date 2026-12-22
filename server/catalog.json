@@ -265,7 +265,7 @@
   {
     "id": "chatgpt-premium",
     "title": "ChatGPT Premium",
-    "category": "media",
+    "category": "subs",
     "price": "$12.00",
     "badge": "HOT",
     "inStock": true,
@@ -282,7 +282,7 @@
   {
     "id": "canva-pro",
     "title": "Canva Pro",
-    "category": "media",
+    "category": "subs",
     "price": "$8.00",
     "badge": "BEST VALUE",
     "inStock": true,
@@ -384,7 +384,7 @@
   {
     "id": "social-linkedin",
     "title": "LinkedIn Premium Business",
-    "category": "media",
+    "category": "subs",
     "price": "$12.00",
     "badge": "PRO",
     "inStock": true,

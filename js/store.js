@@ -60,7 +60,7 @@ animateParticles();
 const CATALOG_CACHE_KEY = 'forest_catalog_cache';
 
 const STORE_LABELS = {
-  addToPanel: { en: 'Add to Panel', fr: 'Ajouter au panneau', ar: 'أضف إلى اللوحة' }
+  addToCart: { en: 'Add to cart', fr: 'Ajouter au panier', ar: 'أضف إلى السلة' }
 };
 function label(key) {
   const saved = localStorage.getItem('forest_lang');
@@ -85,6 +85,12 @@ function needsQuote(product) {
 }
 function priceOnly(label) {
   return String(label || '').replace(/^\s*from\s+/i, '');
+}
+
+// Show "Starting from" only when the price really varies.
+function isStartingPrice(p) {
+  if (/^\s*from\s/i.test(String(p.price || ''))) return true;
+  return new Set((p.variants || []).map(v => v.price)).size > 1;
 }
 
 function cachedCatalog() {
@@ -166,11 +172,11 @@ function productCard(p) {
   const quote = needsQuote(p);
   const id = esc(p.id);
   const stockColor = p.inStock ? 'var(--green-a)' : 'var(--red-a)';
-  const features = (Array.isArray(p.features) ? p.features : []).map(f =>
+  const features = (Array.isArray(p.features) ? p.features : []).slice(0, 2).map(f =>
     `<li style="display:flex; align-items:center; gap:6px;"><i data-lucide="check" style="width:14px; height:14px; color:var(--green-a); flex-shrink:0;"></i> ${esc(f)}</li>`).join('');
   const action = quote
     ? `<a class="btn-primary" href="${esc(FOREST_CONFIG.discordInvite)}" target="_blank" rel="noopener noreferrer" style="padding:10px 18px; border-radius:10px; font-size:13px; display:flex; align-items:center; gap:6px; text-decoration:none;"><span>Contact us</span><i data-lucide="message-circle" style="width:14px; height:14px;"></i></a>`
-    : `<button type="button" class="btn-primary" data-action="buy" data-id="${id}" ${!p.inStock ? 'disabled' : ''} style="padding:10px 18px; border-radius:10px; font-size:13px; display:flex; align-items:center; gap:6px;"><span>${p.inStock ? esc(label('addToPanel')) : 'Sold Out'}</span><i data-lucide="${p.inStock ? 'plus' : 'slash'}" style="width:14px; height:14px;"></i></button>`;
+    : `<button type="button" class="btn-primary" data-action="buy" data-id="${id}" ${!p.inStock ? 'disabled' : ''} style="padding:10px 18px; border-radius:10px; font-size:13px; display:flex; align-items:center; gap:6px;"><span>${p.inStock ? esc(label('addToCart')) : 'Sold Out'}</span><i data-lucide="${p.inStock ? 'plus' : 'slash'}" style="width:14px; height:14px;"></i></button>`;
   return `
     <div class="card-hover" data-product="${id}" style="position:relative; background:rgba(18,24,18,0.6); border:1px solid rgba(0,255,82,.15); border-radius:20px; overflow:hidden; display:flex; flex-direction:column; justify-content:space-between; backdrop-filter:blur(10px);">
 
@@ -197,15 +203,16 @@ function productCard(p) {
           <h3 style="color:#fff; font-weight:800; font-size:18px; margin:0 0 6px 0;">${esc(p.title)}</h3>
           <p style="color:#9ca3af; font-size:13px; line-height:1.5; margin:0 0 16px; height:38px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">${esc(p.desc)}</p>
 
-          <ul style="list-style:none; padding:0; margin:0 0 18px 0; font-size:12px; color:#d1d5db; display:flex; flex-direction:column; gap:6px;">
+          <ul style="list-style:none; padding:0; margin:0 0 10px 0; font-size:12px; color:#d1d5db; display:flex; flex-direction:column; gap:6px;">
             ${features}
           </ul>
+          <button type="button" class="details-btn" data-action="details" data-id="${id}">Details</button>
         </div>
       </div>
 
       <div style="padding:16px 20px 20px 20px; border-top:1px solid rgba(255,255,255,.05); display:flex; align-items:center; justify-content:space-between; gap:12px;">
         <div>
-          <span style="font-size:10px; color:#8b93a1; display:block; text-transform:uppercase; letter-spacing:0.05em;">Starting from</span>
+          ${isStartingPrice(p) ? '<span style="font-size:10px; color:#8b93a1; display:block; text-transform:uppercase; letter-spacing:0.05em;">Starting from</span>' : ''}
           <span style="font-size:20px; font-weight:900; color:var(--green-a); font-family:monospace; text-shadow:0 0 10px rgba(0,255,82,0.3);">${esc(priceOnly(p.price))}</span>
         </div>
         ${action}
@@ -214,14 +221,69 @@ function productCard(p) {
   `;
 }
 
+const SECTIONS = [['discord', 'Discord'], ['gaming', 'Gaming & Top-Ups'], ['subs', 'Subscriptions'], ['media', 'Social Media'], ['app', 'Recharge App']];
+const PER_SECTION = 4;
+const BADGE_RANK = ['BEST SELLER', 'HOT', 'POPULAR', 'TRENDING'];
+// Used only to compare $ and TND prices when sorting. Never shown to customers.
+const SORT_USD_TO_TND = 2.9;
+let sortMode = 'popular';
+let inStockOnly = false;
+
+function sortValue(p) {
+  const prices = (p.variants && p.variants.length) ? p.variants.map(v => v.price) : [p.price];
+  return Math.min(...prices.map(text => {
+    const amount = parseFloat((String(text || '').match(/\d+(?:[.,]\d+)?/) || ['0'])[0].replace(',', '.'));
+    return /TND/i.test(text) ? amount : amount * SORT_USD_TO_TND;
+  }));
+}
+function popularRank(p) {
+  const i = BADGE_RANK.indexOf(String(p.badge || '').toUpperCase());
+  return i < 0 ? BADGE_RANK.length : i;
+}
+function arrange(list) {
+  const compare = sortMode === 'price-asc' ? (a, b) => sortValue(a) - sortValue(b)
+    : sortMode === 'price-desc' ? (a, b) => sortValue(b) - sortValue(a)
+    : (a, b) => popularRank(a) - popularRank(b);
+  return list.filter(p => !inStockOnly || p.inStock)
+    .sort((a, b) => (Number(!a.inStock) - Number(!b.inStock)) || compare(a, b));
+}
+
+function updateCounts() {
+  if (!PRODUCTS.length) return;
+  const pool = PRODUCTS.filter(p => !inStockOnly || p.inStock);
+  document.querySelectorAll('.filter-btn[data-category], .sub-filter-btn').forEach(btn => {
+    const { category, sub } = btn.dataset;
+    const count = pool.filter(p => category
+      ? (category === 'all' || p.category === category)
+      : (p.category === 'discord' && (sub === 'all' || p.subCategory === sub))).length;
+    if (!btn.dataset.label) btn.dataset.label = btn.textContent.trim();
+    btn.textContent = `${btn.dataset.label} (${count})`;
+  });
+}
+
+function sectionsHtml(list) {
+  const known = SECTIONS.map(s => s[0]);
+  const groups = SECTIONS.map(([key, title]) => ({ key, title, items: list.filter(p => p.category === key) }));
+  groups.push({ key: '', title: 'Other', items: list.filter(p => !known.includes(p.category)) });
+  return groups.filter(g => g.items.length).map(g => `
+    <section class="store-section" aria-label="${esc(g.title)}">
+      <div class="section-head">
+        <h2>${esc(g.title)} <span>(${g.items.length})</span></h2>
+        ${g.key && g.items.length > PER_SECTION ? `<button type="button" class="view-all-btn" data-action="view-all" data-category="${g.key}">View all &rarr;</button>` : ''}
+      </div>
+      <div class="products-row">${(g.key ? g.items.slice(0, PER_SECTION) : g.items).map(productCard).join('')}</div>
+    </section>`).join('');
+}
+
 function renderProducts() {
   const container = document.getElementById('products-grid');
   if (!PRODUCTS.length) {
-    container.innerHTML = '<p style="grid-column:1/-1; text-align:center; color:#9ca3af; padding:60px 0;">Loading products… the server may be waking up, this can take up to a minute.</p>';
+    container.innerHTML = '<p style="text-align:center; color:#9ca3af; padding:60px 0;">Loading products… the server may be waking up, this can take up to a minute.</p>';
     return;
   }
+  updateCounts();
   const noProds = document.getElementById('no-products');
-  const filtered = getFilteredProducts();
+  const filtered = arrange(getFilteredProducts());
 
   if (filtered.length === 0) {
     container.style.display = 'none';
@@ -230,18 +292,55 @@ function renderProducts() {
     return;
   }
 
-  container.style.display = 'grid';
+  container.style.display = 'block';
   noProds.style.display = 'none';
 
-  let totalPages = Math.min(Math.ceil(filtered.length / PRODUCTS_PER_PAGE), MAX_PAGES);
-  if (totalPages < 1) totalPages = 1;
-  if (currentPage > totalPages) currentPage = totalPages;
-
-  const startIndex = (currentPage - 1) * PRODUCTS_PER_PAGE;
-  container.innerHTML = filtered.slice(startIndex, startIndex + PRODUCTS_PER_PAGE).map(productCard).join('');
-
-  renderPagination(totalPages);
+  if (currentCategory === 'all' && !searchQuery.trim()) {
+    container.innerHTML = sectionsHtml(filtered);
+    renderPagination(0);
+  } else {
+    const totalPages = Math.max(1, Math.min(Math.ceil(filtered.length / PRODUCTS_PER_PAGE), MAX_PAGES));
+    if (currentPage > totalPages) currentPage = totalPages;
+    const startIndex = (currentPage - 1) * PRODUCTS_PER_PAGE;
+    container.innerHTML = `<div class="products-row">${filtered.slice(startIndex, startIndex + PRODUCTS_PER_PAGE).map(productCard).join('')}</div>`;
+    renderPagination(totalPages);
+  }
   if (window.lucide) lucide.createIcons();
+}
+
+function showDetails(productId) {
+  const p = PRODUCTS.find(item => item.id === productId);
+  if (!p) return;
+  const features = (Array.isArray(p.features) ? p.features : []).map(f => `<li>✓ ${esc(f)}</li>`).join('');
+  const canBuy = p.inStock && !needsQuote(p);
+  document.body.insertAdjacentHTML('beforeend', `
+    <div class="modal-overlay active" id="details-modal" role="dialog" aria-modal="true" aria-labelledby="details-title">
+      <div class="modal-card">
+        <h3 id="details-title" style="color:#fff; margin:0 0 10px;">${esc(p.title)}</h3>
+        <p style="color:#9ca3af; font-size:14px; line-height:1.7;">${esc(p.desc)}</p>
+        <ul class="details-list">${features}</ul>
+        <p style="color:var(--green-a); font-weight:900; font-size:20px;">${esc(p.price)}</p>
+        <div style="display:flex; gap:10px;">
+          ${canBuy ? `<button type="button" class="btn-primary details-action" data-buy>${esc(label('addToCart'))}</button>` : ''}
+          ${needsQuote(p) ? `<a class="btn-primary details-action" href="${esc(FOREST_CONFIG.discordInvite)}" target="_blank" rel="noopener noreferrer">Contact us</a>` : ''}
+          <button type="button" class="details-action details-close" data-close>Close</button>
+        </div>
+      </div>
+    </div>`);
+  const box = document.getElementById('details-modal');
+  const opener = document.activeElement;
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  function close() {
+    box.remove();
+    document.removeEventListener('keydown', onKey);
+    if (opener && opener.focus) opener.focus();
+  }
+  document.addEventListener('keydown', onKey);
+  box.addEventListener('click', e => {
+    if (e.target.closest('[data-buy]')) { close(); addToCartFromCard(productId); }
+    else if (e.target === box || e.target.closest('[data-close]')) close();
+  });
+  box.querySelector('[data-close]').focus();
 }
 
 window.addEventListener('storage', (e) => { if (e.key === 'forest_lang') renderProducts(); });
@@ -250,6 +349,11 @@ document.getElementById('products-grid').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-action]');
   if (!btn || btn.disabled) return;
   if (btn.dataset.action === 'buy') addToCartFromCard(btn.dataset.id);
+  if (btn.dataset.action === 'details') showDetails(btn.dataset.id);
+  if (btn.dataset.action === 'view-all') {
+    document.querySelector(`.filter-btn[data-category="${btn.dataset.category}"]`).click();
+    document.getElementById('products-grid').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 });
 document.getElementById('products-grid').addEventListener('error', (e) => {
   const img = e.target;
@@ -328,6 +432,28 @@ document.querySelectorAll('.sub-filter-btn').forEach(btn => {
     renderProducts();
   });
 });
+
+document.getElementById('store-sort').addEventListener('change', (e) => {
+  sortMode = e.target.value;
+  currentPage = 1;
+  renderProducts();
+});
+document.getElementById('store-instock').addEventListener('change', (e) => {
+  inStockOnly = e.target.checked;
+  currentPage = 1;
+  renderProducts();
+});
+
+// Keeps the sticky toolbar right under the fixed navbar.
+function measureToolbar() {
+  const nav = document.querySelector('#navbar .nav-container').offsetHeight + 29;
+  const bar = document.getElementById('store-toolbar').offsetHeight;
+  document.documentElement.style.setProperty('--nav-h', nav + 'px');
+  document.documentElement.style.setProperty('--sticky-h', (nav + bar + 12) + 'px');
+}
+window.addEventListener('resize', measureToolbar);
+window.addEventListener('load', measureToolbar);
+measureToolbar();
 
 const searchInput = document.getElementById('store-search-input');
 let searchTimer = null;
@@ -764,7 +890,11 @@ const focusProductId = new URLSearchParams(location.search).get('product');
 if (focusProductId) history.replaceState(null, '', location.pathname);
 
 function focusProduct(id) {
-  const index = getFilteredProducts().findIndex(p => p.id === id);
+  const product = PRODUCTS.find(p => p.id === id);
+  if (!product) return;
+  const tab = document.querySelector(`.filter-btn[data-category="${product.category}"]`);
+  if (tab) tab.click();
+  const index = arrange(getFilteredProducts()).findIndex(p => p.id === id);
   if (index < 0) return;
   currentPage = Math.floor(index / PRODUCTS_PER_PAGE) + 1;
   renderProducts();

@@ -100,7 +100,7 @@
       </div>
     </header>
 
-    <section class="bg-grid" style="position:relative; padding-top:140px; padding-bottom:60px; overflow:hidden;">
+    <section class="bg-grid" style="position:relative; padding-top:140px; padding-bottom:12px; overflow:hidden;">
       <div style="position:absolute; inset:0; background:linear-gradient(to bottom, rgba(21,128,61,.15), transparent, var(--bg));"></div>
       <div style="position:absolute; top:20%; right:20%; width:300px; height:300px; background:rgba(38,239,0,.12); border-radius:9999px; filter:blur(100px);"></div>
 
@@ -114,10 +114,17 @@
           Forest <span class="text-gradient">Digital Store</span>
         </h1>
 
-        <p style="color:#9ca3af; font-size:clamp(15px,1.8vw,18px); max-width:620px; margin:0 auto 36px; line-height:1.7;">
+        <p style="color:#9ca3af; font-size:clamp(15px,1.8vw,18px); max-width:620px; margin:0 auto; line-height:1.7;">
           Browse our collection of premium digital goods, custom Discord bots, gaming currencies, gift cards, and automated services.
         </p>
 
+
+
+      </div>
+    </section>
+
+    <div id="store-toolbar">
+      <div class="toolbar-inner">
         <div style="max-width:680px; margin:0 auto; display:flex; gap:12px; flex-wrap:wrap; justify-content:center; align-items:center;">
           <div style="position:relative; flex:1; min-width:280px;">
             <i data-lucide="search" style="position:absolute; left:16px; top:50%; transform:translateY(-50%); width:20px; height:20px; color:#8b93a1;"></i>
@@ -125,7 +132,7 @@
           </div>
         </div>
 
-        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:32px;" id="filter-tabs">
+        <div class="toolbar-row" id="filter-tabs">
           <button class="filter-btn active" data-category="all">All Products</button>
           <button class="filter-btn" data-category="discord">Discord</button>
           <button class="filter-btn" data-category="gaming">Gaming & Top-Ups</button>
@@ -135,19 +142,28 @@
           <a class="filter-btn" href="/internet">Recharge Internet</a>
         </div>
 
-        <div id="subfilter-container" style="display:none; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:16px;">
+        <div id="subfilter-container" class="toolbar-row" style="display:none;">
           <button class="sub-filter-btn active" data-sub="all">All Discord</button>
           <button class="sub-filter-btn" data-sub="profile">Profile</button>
           <button class="sub-filter-btn" data-sub="server">Server</button>
         </div>
-
+        <div class="toolbar-options">
+          <label>Sort
+            <select id="store-sort">
+              <option value="popular">Popular</option>
+              <option value="price-asc">Price: low to high</option>
+              <option value="price-desc">Price: high to low</option>
+            </select>
+          </label>
+          <label><input type="checkbox" id="store-instock"> In stock only</label>
+        </div>
       </div>
-    </section>
+    </div>
 
-    <section style="padding:40px 0 96px; position:relative;">
+    <section style="padding:24px 0 96px; position:relative;">
       <div style="max-width:1280px; margin:0 auto; padding:0 24px;">
         
-        <div id="products-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:28px;">
+        <div id="products-grid">
         </div>
 
         <div id="no-products" style="display:none; text-align:center; padding:64px 20px; background:rgba(255,255,255,.02); border:1px dashed rgba(255,255,255,.1); border-radius:20px; margin-top:20px;">

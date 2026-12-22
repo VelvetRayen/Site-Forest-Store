@@ -4,7 +4,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const st=fs.readFileSync(path.join(__dirname,'..')+'/js/store.js','utf8');
 const slice=(a,b)=>st.slice(st.indexOf(a),st.indexOf(b));
 const code=slice('function esc(value)','function cachedCatalog()')+slice('function productCard(p)','function renderProducts()');
-const ctx={FOREST_CONFIG:{discordInvite:'https://discord.gg/x'},FALLBACK_IMG:'fallback.png',label:()=>'Add to Panel'};
+const ctx={FOREST_CONFIG:{discordInvite:'https://discord.gg/x'},FALLBACK_IMG:'fallback.png',label:()=>'Add to cart'};
 vm.createContext(ctx); vm.runInContext(code.replace('const FALLBACK_IMG','var _x'),ctx);
 const evil={id:'a\'),alert(1),(\'',title:'<img src=x onerror=alert(1)>',desc:'"><script>x</script>',badge:'<b>',image:'javascript:alert(1)',icon:'x"><svg onload=1>',inStock:true,price:'From $3.00',features:['<i>f</i>'],variants:[]};
 let html=vm.runInContext('productCard',ctx)(evil);
@@ -37,17 +37,17 @@ assert.equal(left.length,1,'removed gone + quote-only items');assert.equal(left[
 assert(Number(store.forest_cart_synced_at)>0,'sync timestamp stored');
 console.log('cart.js sync (remove unavailable/quote-only, reprice, timestamp): OK');
 
-// ---------- Add to Panel label (en / fr / ar)
+// ---------- Add to cart label (en / fr / ar)
 {
   const st=fs.readFileSync(path.join(__dirname,'..')+'/js/store.js','utf8');
   const code=st.slice(st.indexOf('const STORE_LABELS'),st.indexOf('const FALLBACK_IMG'));
-  const mk=lang=>{const c={localStorage:{getItem:k=>k==='forest_lang'?lang:null}};vm.createContext(c);vm.runInContext(code,c);return vm.runInContext('label',c)('addToPanel')};
-  assert.equal(mk(null),'Add to Panel');assert.equal(mk('en'),'Add to Panel');assert.equal(mk('fr'),'Ajouter au panneau');assert.equal(mk('ar'),'أضف إلى اللوحة');assert.equal(mk('de'),'Add to Panel');
+  const mk=lang=>{const c={localStorage:{getItem:k=>k==='forest_lang'?lang:null}};vm.createContext(c);vm.runInContext(code,c);return vm.runInContext('label',c)('addToCart')};
+  assert.equal(mk(null),'Add to cart');assert.equal(mk('en'),'Add to cart');assert.equal(mk('fr'),'Ajouter au panier');assert.equal(mk('ar'),'أضف إلى السلة');assert.equal(mk('de'),'Add to cart');
   const full=st.slice(st.indexOf('function esc(value)'),st.indexOf('function cachedCatalog()'))+code+st.slice(st.indexOf('function productCard(p)'),st.indexOf('function renderProducts()'));
   const c={FOREST_CONFIG:{discordInvite:'x'},FALLBACK_IMG:'f',localStorage:{getItem:()=>'fr'}};vm.createContext(c);vm.runInContext(full.replace('const FALLBACK_IMG','var _f'),c);
   const card=vm.runInContext('productCard',c)({id:'bot',title:'Bot',price:'$15.00',inStock:true,icon:'bot',features:[],variants:[]});
-  assert(card.includes('Ajouter au panneau')&&!card.includes('Buy Now')&&card.includes('data-action="buy"'),'label changed, behaviour (buy action) kept');
+  assert(card.includes('Ajouter au panier')&&!card.includes('Buy Now')&&card.includes('data-action="buy"'),'label changed, behaviour (buy action) kept');
   const sold=vm.runInContext('productCard',c)({id:'bot',title:'Bot',price:'$15.00',inStock:false,icon:'bot',features:[],variants:[]});
   assert(sold.includes('Sold Out')&&sold.includes('disabled'));
-  console.log('store.js Add-to-Panel label en/fr/ar + behaviour kept: OK');
+  console.log('store.js Add-to-cart label en/fr/ar + behaviour kept: OK');
 }
