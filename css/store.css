@@ -304,6 +304,7 @@ a.filter-btn {
       color: #fff;
     }
 
+.product-img:not([src]) { visibility: hidden; }
 .product-img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease; }
 .card-hover:hover .product-img { transform: scale(1.08); }
 

@@ -118,7 +118,7 @@ function productCard(p) {
   return `
     <article class="card-hover p-card${p.inStock ? '' : ' is-sold-out'}" data-product="${id}">
       <div class="p-media">
-        <img class="product-img" src="${esc(safeUrl(p.image))}" alt="${esc(p.title)}" loading="lazy" decoding="async" />
+        <img class="product-img" data-src="${esc(safeUrl(p.image))}" alt="${esc(p.title)}" decoding="async" />
         <div class="p-tags">
           ${p.badge ? `<span class="p-badge">${esc(p.badge)}</span>` : '<span></span>'}
           <span class="p-stock">${p.inStock ? 'In Stock' : 'Out of Stock'}</span>
@@ -196,6 +196,22 @@ function sectionsHtml(list) {
     </section>`).join('');
 }
 
+// Download a product image only when its card is about to appear on screen.
+const imageObserver = typeof IntersectionObserver === 'function'
+  ? new IntersectionObserver(entries => entries.forEach(e => { if (e.isIntersecting) showImage(e.target); }), { rootMargin: '150px 0px' })
+  : null;
+
+function showImage(img) {
+  if (imageObserver) imageObserver.unobserve(img);
+  img.src = img.getAttribute('data-src');
+  img.removeAttribute('data-src');
+}
+
+function lazyLoadImages(container) {
+  if (imageObserver) imageObserver.disconnect();
+  container.querySelectorAll('img[data-src]').forEach(img => imageObserver ? imageObserver.observe(img) : showImage(img));
+}
+
 function renderProducts() {
   const container = document.getElementById('products-grid');
   if (!PRODUCTS.length) {
@@ -226,6 +242,7 @@ function renderProducts() {
     container.innerHTML = `<div class="products-row">${filtered.slice(startIndex, startIndex + PRODUCTS_PER_PAGE).map(productCard).join('')}</div>`;
     renderPagination(totalPages);
   }
+  lazyLoadImages(container);
   if (window.lucide) lucide.createIcons();
 }
 
