@@ -21,7 +21,7 @@
 
   var state = {
     tab: 'overview',
-    data: { products: [], orders: [], reviews: [], tickets: [], users: [], activity: [], hotoffers: { ctaLabel: '', ctaUrl: '/store', items: [] } },
+    data: { products: [], orders: [], reviews: [], tickets: [], users: [], activity: [], hotoffers: { items: [] } },
     stats: null,
     pulse: null,
     loaded: {},

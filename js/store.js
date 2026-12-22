@@ -885,3 +885,28 @@ document.addEventListener('DOMContentLoaded', () => {
   if (window.lucide) lucide.createIcons();
 });
 
+
+const sortSelect = document.getElementById('store-sort');
+const sortChip = sortSelect.closest('label');
+const sortDd = document.createElement('details');
+sortDd.className = 'sort-dd';
+sortDd.innerHTML = '<summary class="tool-chip">' + sortChip.querySelector('svg').outerHTML + '<span class="tool-label">Sort by</span><b></b></summary><div>' +
+  Array.from(sortSelect.options, o => `<button type="button" value="${o.value}">${o.text}</button>`).join('') + '</div>';
+sortChip.replaceWith(sortDd);
+sortDd.append(sortSelect);
+sortSelect.hidden = true;
+const syncSort = () => {
+  sortDd.querySelector('b').textContent = sortSelect.selectedOptions[0].text;
+  sortDd.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.value === sortSelect.value));
+};
+sortDd.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  sortSelect.value = b.value;
+  sortSelect.dispatchEvent(new Event('change'));
+  sortDd.open = false;
+  syncSort();
+});
+document.addEventListener('click', e => { if (!sortDd.contains(e.target)) sortDd.open = false; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') sortDd.open = false; });
+syncSort();

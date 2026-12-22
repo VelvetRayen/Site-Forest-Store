@@ -4,7 +4,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
 const jwt = require('jsonwebtoken');
-const { sendOrderNotification, sendTicketNotification, isValidWebhookUrl, createRateLimiter } = require('./webhook');
+const { sendOrderNotification, sendTicketNotification, sendOfferNotification, isValidWebhookUrl, createRateLimiter } = require('./webhook');
 const { buildStats, sumTotals } = require('./stats');
 const { computeOrder, isValidPriceLabel, startingPrice, withStartingPrice, validateProduct, prepareProduct } = require('./pricing');
 const CATALOG = require('./catalog.json');
@@ -35,7 +35,7 @@ else if (IS_PROD) {
 } else corsOptions = undefined; // local development: allow any origin
 app.use(cors(corsOptions));
 
-const { MONGODB_URI, ADMIN_API_KEY, ADMIN_PASSWORD, JWT_SECRET, DISCORD_CLIENT_ID, DISCORD_WEBHOOK_URL } = process.env;
+const { MONGODB_URI, ADMIN_API_KEY, ADMIN_PASSWORD, JWT_SECRET, DISCORD_CLIENT_ID, DISCORD_WEBHOOK_URL, DISCORD_OFFERS_WEBHOOK_URL } = process.env;
 const PORT = process.env.PORT || 5000;
 ['MONGODB_URI', 'ADMIN_API_KEY', 'ADMIN_PASSWORD', 'JWT_SECRET', 'DISCORD_CLIENT_ID'].forEach(name => {
   if (!process.env[name]) {
@@ -454,8 +454,7 @@ app.patch('/api/admin/products/:id', requireAdminAuth, wrap(async (req, res) => 
 
 const HOT_KEY = 'hot-offers';
 const HOT_MAX = 6;
-const HOT_URL = /^(\/(?!\/)[\w\-./?=&#%]*|https?:\/\/[^\s"'<>]+)$/;
-const HOT_DEFAULT = { ctaLabel: '', ctaUrl: '/store', items: [] };
+const HOT_DEFAULT = { items: [] };
 
 async function readHot() {
   const doc = await Meta.findOne({ key: HOT_KEY });
@@ -464,8 +463,6 @@ async function readHot() {
 
 function prepareHot(body) {
   const b = body || {};
-  const ctaUrl = String(b.ctaUrl || '').trim() || HOT_DEFAULT.ctaUrl;
-  if (ctaUrl.length > 300 || !HOT_URL.test(ctaUrl)) return { error: 'Invalid destination. Use a path like /store or a full https:// link' };
   if (!Array.isArray(b.items) || b.items.length > HOT_MAX) return { error: 'You can feature up to ' + HOT_MAX + ' products' };
   const seen = new Set();
   const items = [];
@@ -477,7 +474,7 @@ function prepareHot(body) {
     seen.add(productId);
     items.push({ productId, label: clean(raw.label, 30), price, active: raw.active !== false });
   }
-  return { config: { ctaLabel: clean(b.ctaLabel, 40), ctaUrl, items } };
+  return { config: { items } };
 }
 
 async function withOfferPrices(products) {
@@ -487,19 +484,28 @@ async function withOfferPrices(products) {
 
 app.get('/api/hot-offers', wrap(async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  const config = await readHot();
-  const active = config.items.filter(i => i.active);
+  res.json({ items: await publicOffers((await readHot()).items) });
+}));
+
+async function publicOffers(items) {
+  const active = items.filter(i => i.active);
   const products = await Product.find({ id: { $in: active.map(i => i.productId) }, visible: { $ne: false } }, { _id: 0, __v: 0 }).lean();
   const byId = new Map(products.map(p => [p.id, withStartingPrice(p)]));
-  res.json({
-    ctaLabel: config.ctaLabel,
-    ctaUrl: config.ctaUrl,
-    items: active.filter(i => byId.has(i.productId)).map(i => {
-      const p = byId.get(i.productId);
-      return { productId: p.id, title: p.title, image: p.image || '', label: i.label || p.badge || 'HOT', price: i.price || p.price };
-    })
+  return active.filter(i => byId.has(i.productId)).map(i => {
+    const p = byId.get(i.productId);
+    return { productId: p.id, title: p.title, image: p.image || '', label: i.label || p.badge || 'HOT', price: i.price || p.price };
   });
-}));
+}
+
+async function announceOffers(items) {
+  if (!items.length || !isValidWebhookUrl(DISCORD_OFFERS_WEBHOOK_URL)) return;
+  const site = ALLOWED_ORIGINS[0] || '';
+  for (const offer of await publicOffers(items)) {
+    const image = offer.image && site ? new URL(offer.image, site + '/').href : offer.image;
+    await sendOfferNotification(Object.assign({}, offer, { image, url: site && site + '/store' }), DISCORD_OFFERS_WEBHOOK_URL)
+      .catch(err => console.error('Offer notification failed:', err.message));
+  }
+}
 
 app.get('/api/admin/hot-offers', requireAdminAuth, wrap(async (req, res) => res.json(await readHot())));
 
@@ -508,8 +514,10 @@ app.put('/api/admin/hot-offers', requireAdminAuth, wrap(async (req, res) => {
   if (error) return res.status(400).json({ error });
   const ids = config.items.map(i => i.productId);
   if (ids.length && await Product.countDocuments({ id: { $in: ids } }) !== ids.length) return res.status(400).json({ error: 'One of the selected products no longer exists' });
+  const known = new Set((await readHot()).items.filter(i => i.active).map(i => i.productId));
   await Meta.findOneAndUpdate({ key: HOT_KEY }, { value: JSON.stringify(config) }, { upsert: true });
   audit(req, 'hot_offers_update', 'hot-offers', config.items.length + ' offer(s)');
+  announceOffers(config.items.filter(i => i.active && !known.has(i.productId))).catch(err => console.error('Offer notification failed:', err.message));
   res.json(config);
 }));
 

@@ -173,6 +173,25 @@ async function sendTicketNotification(ticket, webhookUrl, options) {
   await postToWebhook(buildTicketPayload(ticket, now), webhookUrl, options);
 }
 
+function buildOfferPayload(offer) {
+  const text = content => ({ type: 10, content });
+  const separator = { type: 14, divider: true, spacing: 1 };
+  const parts = [
+    text('## 🔥 New Hot Offer'),
+    separator,
+    text('### ' + escapeMarkdown(offer.title) + '\n**💰 Price:** ' + escapeMarkdown(offer.price) + '\n**🏷️ Tag:** ' + escapeMarkdown(offer.label))
+  ];
+  if (/^https?:\/\//i.test(offer.image)) parts.push({ type: 12, items: [{ media: { url: offer.image }, description: fit(offer.title, 1024) }] });
+  parts.push(separator);
+  if (offer.url) parts.push(text('🛒 [Order now on Forest Store](' + offer.url + ')'));
+  parts.push(text('-# Forest Store • Limited time offer'));
+  return { flags: 32768, allowed_mentions: { parse: [] }, components: [{ type: 17, accent_color: 0xff6a00, components: parts }] };
+}
+
+async function sendOfferNotification(offer, webhookUrl, options) {
+  await postToWebhook(buildOfferPayload(offer), webhookUrl + '?with_components=true', options);
+}
+
 function createOrderHandler(options) {
   const webhookUrl = options && options.webhookUrl;
   return async function orderHandler(req, res) {
@@ -227,6 +246,8 @@ module.exports = {
   buildTicketPayload,
   sendOrderNotification,
   sendTicketNotification,
+  buildOfferPayload,
+  sendOfferNotification,
   createOrderHandler,
   createRateLimiter
 };

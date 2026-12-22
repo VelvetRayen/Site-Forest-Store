@@ -132,3 +132,10 @@ test('markdown and links in user fields are neutralised', () => {
   const p = buildPayload({ orderId: '#ORD-123456', items: [{ title: 'A', qty: 1, price: '$1.00', lineTotal: '$1.00' }], total: '$1.00', payment: 'D17', date: 'x', customer: { name: '**admin**', discordUsername: '', discordId: '', email: '', phone: '' } }, () => new Date(0));
   assert.ok(p.embeds[0].fields[0].value.includes('\\*\\*admin\\*\\*'));
 });
+
+test('offer payload uses Components V2 with separators and the product image', () => {
+  const body = require('./webhook').buildOfferPayload({ title: 'Nitro', price: '16 TND', label: 'HOT', image: 'https://img.test/a.png', url: 'https://shop.test/store' });
+  const types = body.components[0].components.map(c => c.type);
+  require('node:assert').strictEqual(body.flags, 32768);
+  require('node:assert').deepStrictEqual(types, [10, 14, 10, 12, 14, 10, 10]);
+});

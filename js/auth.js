@@ -245,6 +245,19 @@
     '.user-menu-item.logout{margin-top:4px;border-top:1px solid rgba(255,255,255,.1);border-radius:0 0 8px 8px;color:#ff453a}' +
     '.user-menu-item.logout:hover{background:rgba(255,59,48,.2);color:#ff453a}' +
     '#auth-container-mobile .user-menu,#discord-auth-container-mobile .user-menu{position:static;margin-top:8px}';
+  style.textContent +=
+    '.user-trigger{transition:border-color .25s,box-shadow .25s,transform .25s}' +
+    '.user-trigger:hover,[open]>.user-trigger{border-color:#00ff52;box-shadow:0 0 22px rgba(0,255,82,.35)}' +
+    '.user-trigger:hover{transform:translateY(-1px)}' +
+    '.user-menu{transform-origin:top right;background:linear-gradient(160deg,#102016,#0a0d0a 55%);animation:menu-in .28s cubic-bezier(.2,.9,.3,1.25)}' +
+    '.user-menu-item{transition:background .2s,color .2s,padding .2s;animation:item-in .3s ease backwards}' +
+    '.user-menu-item:hover{padding-inline:18px 6px}' +
+    '.user-menu-item svg{transition:transform .25s}' +
+    '.user-menu-item:hover svg{transform:scale(1.2) rotate(-8deg)}' +
+    [2,3,4,5,6].map(function (n) { return '.user-menu-item:nth-child(' + n + '){animation-delay:' + (n - 1) * 35 + 'ms}'; }).join('') +
+    '@keyframes menu-in{from{opacity:0;transform:translateY(-8px) scale(.94)}}' +
+    '@keyframes item-in{from{opacity:0;transform:translateX(10px)}}' +
+    '@media (prefers-reduced-motion:reduce){.user-trigger,.user-menu,.user-menu-item,.user-menu-item svg{animation:none;transition:none}}';
   document.head.appendChild(style);
 
   function isClosed(el) {

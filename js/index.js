@@ -229,18 +229,6 @@ function renderHotOffers() {
   document.getElementById('hot-offers').hidden = !items.length;
   document.getElementById('hero-grid').classList.toggle('has-offers', items.length > 0);
   document.getElementById('hot-list').replaceChildren(...items.map(hotRow));
-  if (hotData) {
-    const cta = document.getElementById('hot-cta');
-    const label = cta.querySelector('span');
-    cta.href = hotData.ctaUrl || '/store';
-    if (hotData.ctaLabel) {
-      label.removeAttribute('data-i18n');
-      label.textContent = hotData.ctaLabel;
-    } else {
-      label.setAttribute('data-i18n', 'hotViewAll');
-      label.textContent = translations[currentLang].hotViewAll;
-    }
-  }
   if (window.lucide) lucide.createIcons();
 }
 

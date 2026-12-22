@@ -9,8 +9,6 @@
 
   function clone(config) {
     return {
-      ctaLabel: config.ctaLabel || '',
-      ctaUrl: config.ctaUrl || '/store',
       items: config.items.map(function (i) { return { productId: i.productId, label: i.label || '', price: i.price || '', active: i.active !== false }; })
     };
   }
@@ -99,10 +97,6 @@
       ]),
       h('div', { class: 'ho-list' }, draft.items.length ? draft.items.map(row) : [h('p', { class: 'empty', text: 'No featured products yet. The Hot Offers card stays hidden on the home page until you add one.' })]),
       h('div', { class: 'ho-add' }, [select, h('button', addAttrs, [icon('plus', 'btn-ico'), 'Add product']), h('span', { class: 'muted', text: draft.items.length + ' / ' + MAX })]),
-      h('div', { class: 'ho-cta' }, [
-        field('“View All Offers” text', bind(h('input', { type: 'text', maxlength: '40', placeholder: 'View All Offers', value: draft.ctaLabel }), draft, 'ctaLabel'), 'Leave empty for the default text (translated automatically).'),
-        field('“View All Offers” destination', bind(h('input', { type: 'text', maxlength: '300', placeholder: '/store', value: draft.ctaUrl }), draft, 'ctaUrl'), 'A path like /store or a full https:// link.')
-      ]),
       h('div', { class: 'ho-save' }, [
         h('button', { type: 'button', class: 'btn', onclick: function () { source = null; A.refresh(); } }, ['Discard changes']),
         h('button', saveAttrs, [saving ? 'Saving…' : 'Save changes'])

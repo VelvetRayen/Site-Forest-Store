@@ -458,3 +458,18 @@ a.filter-btn {
   .p-buy { width: 100%; padding: 6px 8px; font-size: 12px; }
 }
 @media (max-width: 319px) { .products-row { grid-template-columns: minmax(0, 1fr); } }
+.sort-dd { position: relative; }
+.sort-dd summary { list-style: none; }
+.sort-dd summary::-webkit-details-marker { display: none; }
+.sort-dd summary b { color: #fff; min-width: 128px; }
+.sort-dd summary::after { content: ""; width: 6px; height: 6px; border: solid var(--green-a); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform .25s; }
+.sort-dd[open] summary { border-color: var(--green-a); box-shadow: 0 0 18px rgba(0,255,82,.3); }
+.sort-dd[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.sort-dd > div { position: absolute; top: calc(100% + 8px); left: 0; min-width: 100%; width: max-content; display: flex; flex-direction: column; gap: 4px; padding: 6px; background: linear-gradient(160deg, #102016, #0a0d0a 60%); border: 1px solid rgba(0,255,82,.3); border-radius: 14px; box-shadow: 0 14px 30px rgba(0,0,0,.8); animation: sort-in .25s cubic-bezier(.2,.9,.3,1.25); }
+.sort-dd button { display: flex; justify-content: space-between; gap: 18px; padding: 10px 12px; border: 0; border-radius: 9px; background: none; color: #d1d5db; font: 700 13px Cairo, sans-serif; cursor: pointer; transition: background .2s, color .2s, padding .2s; }
+.sort-dd button::after { content: "✓"; opacity: 0; }
+.sort-dd button:hover { background: rgba(0,255,82,.1); color: #fff; padding: 10px 8px 10px 16px; }
+.sort-dd button[aria-pressed="true"] { background: rgba(0,255,82,.16); color: var(--green-a); }
+.sort-dd button[aria-pressed="true"]::after { opacity: 1; }
+@keyframes sort-in { from { opacity: 0; transform: translateY(-8px) scale(.95); } }
+@media (prefers-reduced-motion: reduce) { .sort-dd > div, .sort-dd button, .sort-dd summary::after { animation: none; transition: none; } }
