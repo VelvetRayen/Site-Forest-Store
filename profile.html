@@ -77,18 +77,43 @@
 
   <main class="dashboard-main">
     
-    <div class="profile-header-card">
-      <img src="assets/img/logo.png" alt="Avatar" class="profile-avatar-lg" id="user-avatar-img">
-      <div class="profile-info">
-        <h1 id="user-profile-name">Loading...</h1>
-        <p id="user-email"></p>
-        <div class="chips"><span class="chip" id="user-discord-id"></span><span class="chip" id="user-orders-count"></span></div>
+    <section class="profile-top" aria-label="Your member pass">
+      <!-- Member pass -->
+      <div class="pass-wrap">
+        <div class="pass">
+          <div class="pass-top">
+            <img src="assets/img/logo.png" alt="" width="36" height="36">
+            <span>Forest Service</span>
+            <em>MEMBER</em>
+          </div>
+          <div class="pass-user">
+            <img src="assets/img/logo.png" alt="Avatar" class="pass-avatar" id="user-avatar-img">
+            <div>
+              <h1 id="user-profile-name">Loading...</h1>
+              <p id="user-email"></p>
+            </div>
+          </div>
+          <div class="pass-foot">
+            <span id="user-discord-id"></span>
+            <button type="button" class="pass-copy" id="copy-id" aria-label="Copy Discord ID"><i data-lucide="copy"></i></button>
+          </div>
+        </div>
       </div>
-    </div>
+
+      <!-- Summary -->
+      <div class="summary">
+        <h2>Welcome back</h2>
+        <p>Follow your orders, open your invoices and reach our support team from here.</p>
+        <div class="quick">
+          <a href="/store" class="btn-primary"><i data-lucide="store"></i> Visit the store</a>
+          <a href="#support" class="btn-ghost"><i data-lucide="life-buoy"></i> Get support</a>
+        </div>
+      </div>
+    </section>
 
     <div class="grid-section">
       <div class="card-box">
-        <h2><i data-lucide="shopping-bag" style="color:var(--green-a); width:20px;height:20px;"></i> User Orders & Invoices</h2>
+        <h2><i data-lucide="shopping-bag" style="color:var(--green-a); width:20px;height:20px;"></i> Orders & Invoices</h2>
         <div style="overflow-x:auto;">
           <table class="data-table">
             <thead><tr><th>Order ID</th><th>Product</th><th>Price</th><th>Status</th><th>Invoice</th></tr></thead>
@@ -97,7 +122,7 @@
         </div>
       </div>
 
-      <div class="card-box">
+      <div class="card-box" id="support">
         <h2><i data-lucide="life-buoy" style="color:var(--green-a); width:20px;height:20px;"></i> Contact Support</h2>
         <p style="color:var(--text-muted); font-size:13px; margin-bottom:16px;">Open a support ticket and write your problem below.</p>
         

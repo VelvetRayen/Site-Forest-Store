@@ -47,15 +47,14 @@ async function loadOrders() {
 }
 function renderOrders() {
   const body = $('user-orders-body');
-  $('user-orders-count').textContent = orders.length + (orders.length === 1 ? ' order' : ' orders');
   if (!orders.length) {
     body.innerHTML = '<tr class="empty-row"><td colspan="5">No orders yet. <a href="/store">Visit the store</a></td></tr>';
     return;
   }
   body.innerHTML = orders.map((o, i) => `<tr>
-    <td>${esc(o.id)}</td><td>${esc(o.title)}</td><td>${esc(o.price)}</td>
-    <td><span class="badge ${statusClass(o.status)}">${esc(o.status)}</span></td>
-    <td><button type="button" class="btn-invoice" data-i="${i}"><i data-lucide="file-text" style="width:14px;height:14px;"></i> Invoice</button></td></tr>`).join('');
+    <td data-label="Order">${esc(o.id)}</td><td data-label="Product">${esc(o.title)}</td><td data-label="Price">${esc(o.price)}</td>
+    <td data-label="Status"><span class="badge ${statusClass(o.status)}">${esc(o.status)}</span></td>
+    <td data-label="Invoice"><button type="button" class="btn-invoice" data-i="${i}"><i data-lucide="file-text" style="width:14px;height:14px;"></i> Invoice</button></td></tr>`).join('');
   icons();
 }
 
@@ -133,6 +132,10 @@ function init() {
   $('user-orders-body').addEventListener('click', e => {
     const b = e.target.closest('.btn-invoice'); if (b) openInvoice(orders[+b.dataset.i]);
   });
+  $('copy-id').addEventListener('click', () => {
+    navigator.clipboard.writeText(user.discordId || '').then(() => toast('Discord ID copied.'), () => toast('Could not copy the ID.'));
+  });
+  tiltPass();
   $('support-ticket-form').addEventListener('submit', submitTicket);
   $('inv-close').addEventListener('click', closeInvoice);
   $('inv-print').addEventListener('click', () => window.print());
@@ -146,6 +149,31 @@ function init() {
   window.addEventListener('resize', () => { if (innerWidth >= 992) setMenu(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeInvoice(); setMenu(false); } });
   icons();
+}
+
+// Member card follows the pointer.
+function tiltPass() {
+  const wrap = document.querySelector('.pass-wrap');
+  if (!wrap || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const pass = wrap.querySelector('.pass');
+
+  wrap.addEventListener('pointermove', e => {
+    const box = wrap.getBoundingClientRect();
+    const x = Math.min(Math.max((e.clientX - box.left) / box.width, 0), 1);
+    const y = Math.min(Math.max((e.clientY - box.top) / box.height, 0), 1);
+    pass.classList.add('is-active');
+    pass.style.setProperty('--rx', `${(0.5 - y) * 22}deg`);
+    pass.style.setProperty('--ry', `${(x - 0.5) * 26}deg`);
+    pass.style.setProperty('--gx', `${x * 100}%`);
+    pass.style.setProperty('--gy', `${y * 100}%`);
+  });
+
+  const reset = () => {
+    pass.classList.remove('is-active');
+    pass.style.removeProperty('--rx');
+    pass.style.removeProperty('--ry');
+  };
+  ['pointerleave', 'pointerup', 'pointercancel'].forEach(type => wrap.addEventListener(type, reset));
 }
 
 if (user) init();
