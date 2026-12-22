@@ -171,53 +171,35 @@ function getFilteredProducts() {
 function productCard(p) {
   const quote = needsQuote(p);
   const id = esc(p.id);
-  const stockColor = p.inStock ? 'var(--green-a)' : 'var(--red-a)';
   const features = (Array.isArray(p.features) ? p.features : []).slice(0, 2).map(f =>
-    `<li style="display:flex; align-items:center; gap:6px;"><i data-lucide="check" style="width:14px; height:14px; color:var(--green-a); flex-shrink:0;"></i> ${esc(f)}</li>`).join('');
+    `<li><i data-lucide="check"></i><span>${esc(f)}</span></li>`).join('');
   const action = quote
-    ? `<a class="btn-primary" href="${esc(FOREST_CONFIG.discordInvite)}" target="_blank" rel="noopener noreferrer" style="padding:10px 18px; border-radius:10px; font-size:13px; display:flex; align-items:center; gap:6px; text-decoration:none;"><span>Contact us</span><i data-lucide="message-circle" style="width:14px; height:14px;"></i></a>`
-    : `<button type="button" class="btn-primary" data-action="buy" data-id="${id}" ${!p.inStock ? 'disabled' : ''} style="padding:10px 18px; border-radius:10px; font-size:13px; display:flex; align-items:center; gap:6px;"><span>${p.inStock ? esc(label('addToCart')) : 'Sold Out'}</span><i data-lucide="${p.inStock ? 'plus' : 'slash'}" style="width:14px; height:14px;"></i></button>`;
+    ? `<a class="btn-primary p-buy" href="${esc(FOREST_CONFIG.discordInvite)}" target="_blank" rel="noopener noreferrer"><span>Contact us</span><i data-lucide="message-circle"></i></a>`
+    : `<button type="button" class="btn-primary p-buy" data-action="buy" data-id="${id}" ${!p.inStock ? 'disabled' : ''}><span>${p.inStock ? esc(label('addToCart')) : 'Sold Out'}</span><i data-lucide="${p.inStock ? 'plus' : 'slash'}"></i></button>`;
   return `
-    <div class="card-hover" data-product="${id}" style="position:relative; background:rgba(18,24,18,0.6); border:1px solid rgba(0,255,82,.15); border-radius:20px; overflow:hidden; display:flex; flex-direction:column; justify-content:space-between; backdrop-filter:blur(10px);">
-
-      <div>
-        <div style="position:relative; width:100%; height:160px; overflow:hidden;">
-          <img class="product-img" src="${esc(safeUrl(p.image))}" alt="${esc(p.title)}" loading="lazy" decoding="async" />
-          <div style="position:absolute; inset:0; background:linear-gradient(to bottom, rgba(10,13,10,0.2) 0%, rgba(10,13,10,0.95) 100%);"></div>
-
-          <div style="position:absolute; top:14px; left:14px; right:14px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            ${p.badge ? `<span style="background:rgba(0,255,82,.15); border:1px solid rgba(0,255,82,.4); color:var(--green-a); font-size:10px; font-weight:800; padding:4px 10px; border-radius:9999px; text-transform:uppercase; letter-spacing:0.05em; backdrop-filter:blur(6px); box-shadow:0 0 10px rgba(0,255,82,0.3);">${esc(p.badge)}</span>` : '<span></span>'}
-
-            <span class="badge-stock ${p.inStock ? 'badge-in-stock' : 'badge-out-stock'}" style="backdrop-filter:blur(6px);">
-              <span style="width:6px; height:6px; border-radius:50%; background:${stockColor}; display:inline-block; box-shadow:0 0 6px ${stockColor}"></span>
-              ${p.inStock ? 'In Stock' : 'Out of Stock'}
-            </span>
-          </div>
-
-          <div style="position:absolute; bottom:12px; left:16px; width:42px; height:42px; border-radius:12px; background:rgba(0,255,82,.12); border:1px solid rgba(0,255,82,.3); display:flex; align-items:center; justify-content:center; color:var(--green-a); backdrop-filter:blur(8px); box-shadow:0 0 15px rgba(0,255,82,0.2);">
-            <i data-lucide="${esc(safeIcon(p.icon))}" style="width:22px;height:22px;"></i>
-          </div>
+    <article class="card-hover p-card${p.inStock ? '' : ' is-sold-out'}" data-product="${id}">
+      <div class="p-media">
+        <img class="product-img" src="${esc(safeUrl(p.image))}" alt="${esc(p.title)}" loading="lazy" decoding="async" />
+        <div class="p-tags">
+          ${p.badge ? `<span class="p-badge">${esc(p.badge)}</span>` : '<span></span>'}
+          <span class="p-stock">${p.inStock ? 'In Stock' : 'Out of Stock'}</span>
         </div>
-
-        <div style="padding:18px 20px 0 20px;">
-          <h3 style="color:#fff; font-weight:800; font-size:18px; margin:0 0 6px 0;">${esc(p.title)}</h3>
-          <p style="color:#9ca3af; font-size:13px; line-height:1.5; margin:0 0 16px; height:38px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">${esc(p.desc)}</p>
-
-          <ul style="list-style:none; padding:0; margin:0 0 10px 0; font-size:12px; color:#d1d5db; display:flex; flex-direction:column; gap:6px;">
-            ${features}
-          </ul>
-          <button type="button" class="details-btn" data-action="details" data-id="${id}">Details</button>
-        </div>
+        <span class="p-icon"><i data-lucide="${esc(safeIcon(p.icon))}"></i></span>
       </div>
-
-      <div style="padding:16px 20px 20px 20px; border-top:1px solid rgba(255,255,255,.05); display:flex; align-items:center; justify-content:space-between; gap:12px;">
-        <div>
-          ${isStartingPrice(p) ? '<span style="font-size:10px; color:#8b93a1; display:block; text-transform:uppercase; letter-spacing:0.05em;">Starting from</span>' : ''}
-          <span style="font-size:20px; font-weight:900; color:var(--green-a); font-family:monospace; text-shadow:0 0 10px rgba(0,255,82,0.3);">${esc(priceOnly(p.price))}</span>
+      <div class="p-body">
+        <h3 class="p-title">${esc(p.title)}</h3>
+        <p class="p-desc">${esc(p.desc)}</p>
+        <ul class="p-features">${features}</ul>
+        <button type="button" class="details-btn" data-action="details" data-id="${id}">Details</button>
+      </div>
+      <div class="p-footer">
+        <div class="p-price">
+          <span class="p-from">${isStartingPrice(p) ? 'Starting from' : 'Price'}</span>
+          <span class="p-amount">${esc(priceOnly(p.price))}</span>
         </div>
         ${action}
       </div>
-    </div>
+    </article>
   `;
 }
 

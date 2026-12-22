@@ -148,14 +148,19 @@
           <button class="sub-filter-btn" data-sub="server">Server</button>
         </div>
         <div class="toolbar-options">
-          <label>Sort
-            <select id="store-sort">
+          <label class="tool-chip">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h13M3 12h9M3 18h5M18 9v11m0 0-3-3m3 3 3-3"/></svg>
+            <span class="tool-label">Sort by</span>
+            <select id="store-sort" aria-label="Sort by">
               <option value="popular">Popular</option>
               <option value="price-asc">Price: low to high</option>
               <option value="price-desc">Price: high to low</option>
             </select>
           </label>
-          <label><input type="checkbox" id="store-instock"> In stock only</label>
+          <label class="tool-chip">
+            <span class="tool-label">In stock only</span>
+            <input type="checkbox" id="store-instock" class="tool-switch" role="switch">
+          </label>
         </div>
       </div>
     </div>
