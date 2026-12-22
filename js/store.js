@@ -746,7 +746,7 @@ function showCompletionOptions(order, invoiceOk) {
   const note = invoiceOk
     ? '(لقد قمت بتحميل الفاتورة وسأقوم بإرسالها لكم هنا لإتمام الشراء).'
     : '(لم يتم إنشاء الفاتورة تلقائياً، هذا هو معرف طلبي لإتمام الشراء).';
-  const messageText = `مرحباً Forest Store، لقد قمت بطلب:\n- المنتج: ${product}\n- السعر: ${order.total}\n- الدفع: ${order.payment}\n- رقم الهاتف: ${order.customer.phone}\n- معرف الطلب: ${order.orderId}\n\n${note}`;
+  const messageText = `مرحباً Forest Service، لقد قمت بطلب:\n- المنتج: ${product}\n- السعر: ${order.total}\n- الدفع: ${order.payment}\n- رقم الهاتف: ${order.customer.phone}\n- معرف الطلب: ${order.orderId}\n\n${note}`;
   const whatsappUrl = `https://wa.me/${storePhone}?text=${encodeURIComponent(messageText)}`;
   const discordUrl = FOREST_CONFIG.discordInvite;
 
@@ -792,7 +792,7 @@ function showCompletionOptions(order, invoiceOk) {
 }
 
 const SITE_CONFIG = {
-  serverName: "Forest Store",
+  serverName: "Forest Service",
   discordUrl: FOREST_CONFIG.discordInvite
 };
 

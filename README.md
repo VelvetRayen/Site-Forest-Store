@@ -1,4 +1,4 @@
-# Forest Store
+# Forest Service
 
 Static storefront (HTML/CSS/JS) with an optional Express + MongoDB backend.
 

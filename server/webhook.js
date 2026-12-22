@@ -116,7 +116,7 @@ function buildPayload(order, now) {
         title: '📦 New Order ' + (order.orderId.startsWith('#') ? order.orderId : '#' + order.orderId),
         color: EMBED_COLOR,
         fields,
-        footer: { text: 'Forest Store • Order System' },
+        footer: { text: 'Forest Service • Order System' },
         timestamp: now().toISOString()
       }
     ]
@@ -139,7 +139,7 @@ function buildTicketPayload(ticket, now) {
           { name: '📌 Subject', value: fit(escapeMarkdown(ticket.subject) || '—', 1024), inline: false },
           { name: '💬 Message', value: fit(escapeMarkdown(ticket.message) || '—', 1024), inline: false }
         ],
-        footer: { text: 'Forest Store • Support' },
+        footer: { text: 'Forest Service • Support' },
         timestamp: now().toISOString()
       }
     ]
@@ -183,8 +183,8 @@ function buildOfferPayload(offer) {
   ];
   if (/^https?:\/\//i.test(offer.image)) parts.push({ type: 12, items: [{ media: { url: offer.image }, description: fit(offer.title, 1024) }] });
   parts.push(separator);
-  if (offer.url) parts.push(text('🛒 [Order now on Forest Store](' + offer.url + ')'));
-  parts.push(text('-# Forest Store • Limited time offer'));
+  if (offer.url) parts.push(text('🛒 [Order now on Forest Service](' + offer.url + ')'));
+  parts.push(text('-# Forest Service • Limited time offer'));
   return { flags: 32768, allowed_mentions: { parse: [] }, components: [{ type: 17, accent_color: 0xff6a00, components: parts }] };
 }
 

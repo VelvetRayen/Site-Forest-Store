@@ -54,20 +54,61 @@ function animateParticles() {
   });
   requestAnimationFrame(animateParticles);
 }
-animateParticles();
+if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) animateParticles();
 
 document.getElementById('year').textContent = new Date().getFullYear();
 
 if (window.lucide) lucide.createIcons();
 
-document.getElementById('discord-login-btn').addEventListener('click', () => Auth.startDiscordLogin());
+const loginBtn = document.getElementById('discord-login-btn');
+
+function setLoading(loading) {
+  loginBtn.disabled = loading;
+  loginBtn.classList.toggle('is-loading', loading);
+  loginBtn.querySelector('.btn-label').textContent = loading ? 'Connecting...' : 'Continue with Discord';
+}
+
+loginBtn.addEventListener('click', () => {
+  setLoading(true);
+  Auth.startDiscordLogin();
+});
+
+// Restores the button when the visitor comes back from Discord with "Back".
+window.addEventListener('pageshow', () => setLoading(false));
+
+// Member card follows the pointer.
+(function tiltPass() {
+  const wrap = document.querySelector('.pass-wrap');
+  if (!wrap || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const pass = wrap.querySelector('.pass');
+
+  wrap.addEventListener('pointermove', e => {
+    const box = wrap.getBoundingClientRect();
+    const x = Math.min(Math.max((e.clientX - box.left) / box.width, 0), 1);
+    const y = Math.min(Math.max((e.clientY - box.top) / box.height, 0), 1);
+    pass.classList.add('is-active');
+    pass.style.setProperty('--rx', `${(0.5 - y) * 22}deg`);
+    pass.style.setProperty('--ry', `${(x - 0.5) * 26}deg`);
+    pass.style.setProperty('--gx', `${x * 100}%`);
+    pass.style.setProperty('--gy', `${y * 100}%`);
+  });
+
+  const reset = () => {
+    pass.classList.remove('is-active');
+    pass.style.removeProperty('--rx');
+    pass.style.removeProperty('--ry');
+  };
+  ['pointerleave', 'pointerup', 'pointercancel'].forEach(type => wrap.addEventListener(type, reset));
+})();
 
 (function handleLoginPage() {
   const ui = { info: m => showToast(m, 'info'), error: m => showToast(m, 'error'), success: m => showToast(m, 'success') };
 
   if (Auth.hasOAuthCallback()) {
+    setTimeout(() => setLoading(true));
     Auth.completeDiscordLogin(ui).then(result => {
-      if (result && result.ok) setTimeout(() => window.location.replace(result.next), 1500);
+      if (!result || !result.ok) return setLoading(false);
+      setTimeout(() => window.location.replace(result.next), 1500);
     });
     return;
   }
@@ -101,7 +142,8 @@ function showToast(message, type = 'success') {
   if (window.lucide) lucide.createIcons();
 
   toast.classList.add('show');
-  setTimeout(() => {
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => {
     toast.classList.remove('show');
   }, 3500);
 }

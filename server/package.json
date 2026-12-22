@@ -1,7 +1,7 @@
 {
   "name": "forest-store-server",
   "version": "1.0.0",
-  "description": "Backend API for the Forest Store website (product catalog).",
+  "description": "Backend API for the Forest Service website (product catalog).",
   "main": "server.js",
   "engines": { "node": ">=18" },
   "scripts": {

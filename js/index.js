@@ -58,7 +58,7 @@ function animateParticles() {
 animateParticles();
 
 const SITE_CONFIG = {
-  serverName: "Forest Store",
+  serverName: "Forest Service",
   discordUrl: "https://discord.gg/Zh6n2mQDh7"
 };
 

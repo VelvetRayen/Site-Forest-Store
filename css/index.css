@@ -141,23 +141,6 @@ header.scrolled{ background:rgba(10,13,10,.95); backdrop-filter:blur(8px); borde
     color: #fff;
   }
 
-.btn-logout {
-    background: rgba(255, 59, 48, 0.2);
-    border: 1px solid rgba(255, 59, 48, 0.4);
-    color: #ff453a;
-    padding: 4px 8px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 12px;
-    font-weight: 700;
-    transition: all 0.2s ease;
-  }
-
-.btn-logout:hover {
-    background: rgba(255, 59, 48, 0.4);
-    color: #fff;
-  }
-
 .quick-access-wrapper {
     position: fixed;
     bottom: 24px;

@@ -32,3 +32,18 @@
   padding: 10px 20px;
   border-radius: 10px;
 }
+
+/* Keeps the site name on one line in narrow headers */
+.brand-link .server-name { white-space: nowrap; }
+
+@media (max-width: 430px) {
+  #navbar .brand-link { gap: 8px; }
+  #navbar .brand-link .server-name { font-size: 15px; }
+}
+
+@media (max-width: 345px) {
+  #navbar .nav-container { padding-inline: 12px; }
+  #navbar .brand-link { gap: 6px; }
+  #navbar .brand-link .server-name { font-size: 13px; }
+  #navbar .server-logo-slot { width: 34px; height: 34px; }
+}

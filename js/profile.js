@@ -63,7 +63,7 @@ const modal = $('invoice-modal');
 function openInvoice(o) {
   $('invoice-body').innerHTML = `
     <div class="inv-head">
-      <div class="inv-brand"><img src="assets/img/logo.png" alt="" loading="lazy" onerror="this.style.display='none'">Forest Store</div>
+      <div class="inv-brand"><img src="assets/img/logo.png" alt="" loading="lazy" onerror="this.style.display='none'">Forest Service</div>
       <div class="inv-meta"><h3>INVOICE</h3><span>${esc(o.id)}</span><span>${esc(o.date)}</span></div>
     </div>
     ${tracker(o.status)}
@@ -76,7 +76,7 @@ function openInvoice(o) {
       <tbody>${o.items.map(i => `<tr><td>${esc((i.qty > 1 ? i.qty + 'x ' : '') + i.title + (i.variant ? ' (' + i.variant + ')' : ''))}</td><td>${esc(i.lineTotal)}</td></tr>`).join('')}</tbody>
       <tfoot><tr><td>Total</td><td>${esc(o.price)}</td></tr></tfoot>
     </table>
-    <p class="inv-foot">Thank you for shopping at Forest Store &middot; ${esc(FOREST_CONFIG.discordInvite.replace(/^https?:\/\//, ''))}</p>`;
+    <p class="inv-foot">Thank you for shopping at Forest Service &middot; ${esc(FOREST_CONFIG.discordInvite.replace(/^https?:\/\//, ''))}</p>`;
   const dl = $('inv-download');
   dl.classList.toggle('hidden', !o.pdf);
   if (o.pdf) { dl.href = o.pdf; dl.download = 'Invoice_' + String(o.id).replace(/[^\w-]/g, '') + '.pdf'; }
@@ -114,7 +114,7 @@ function init() {
   const img = $('user-avatar-img');
   img.src = user.avatar || 'assets/img/logo.png';
   img.onerror = () => { img.onerror = null; img.src = 'assets/img/logo.png'; };
-  document.title = user.name + ' - Forest Store';
+  document.title = user.name + ' - Forest Service';
   $('year').textContent = new Date().getFullYear();
 
   $('user-orders-body').innerHTML = '<tr class="empty-row"><td colspan="5">Loading your orders…</td></tr>';

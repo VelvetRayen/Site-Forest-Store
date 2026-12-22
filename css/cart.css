@@ -217,13 +217,6 @@ html.cart-open {
   color: var(--green-a, #00ff52);
 }
 
-.cart-item-side {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
-}
-
 .cart-remove-btn {
   display: inline-flex;
   align-items: center;

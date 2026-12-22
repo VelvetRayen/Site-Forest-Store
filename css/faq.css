@@ -269,23 +269,6 @@ html[dir="rtl"] .faq-answer { text-align: right; }
     color: #fff;
   }
 
-.btn-logout {
-    background: rgba(255, 59, 48, 0.2);
-    border: 1px solid rgba(255, 59, 48, 0.4);
-    color: #ff453a;
-    padding: 4px 8px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 12px;
-    font-weight: 700;
-    transition: all 0.2s ease;
-  }
-
-.btn-logout:hover {
-    background: rgba(255, 59, 48, 0.4);
-    color: #fff;
-  }
-
 .lang-btn {
       display: flex;
       align-items: center;
