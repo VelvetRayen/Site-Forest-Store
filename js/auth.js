@@ -82,7 +82,7 @@
   }
 
   var PAGES = { index: '/', store: '/store', review: '/review', faq: '/faq', terms: '/terms',
-                tax: '/tax', internet: '/internet', profile: '/profile', login: '/login' };
+                tax: '/tax', internet: '/internet', profile: '/profile', spin: '/spin', login: '/login' };
 
   function pageKey(pathname) {
     var seg = (pathname || '').split('/').filter(Boolean).pop() || 'index';
@@ -276,7 +276,7 @@
     '.user-menu-item:hover{padding-inline:18px 6px}' +
     '.user-menu-item svg{transition:transform .25s}' +
     '.user-menu-item:hover svg{transform:scale(1.2) rotate(-8deg)}' +
-    [2,3,4,5,6].map(function (n) { return '.user-menu-item:nth-child(' + n + '){animation-delay:' + (n - 1) * 35 + 'ms}'; }).join('') +
+    [2,3,4,5,6,7].map(function (n) { return '.user-menu-item:nth-child(' + n + '){animation-delay:' + (n - 1) * 35 + 'ms}'; }).join('') +
     '@keyframes menu-in{from{opacity:0;transform:translateY(-8px) scale(.94)}}' +
     '@keyframes item-in{from{opacity:0;transform:translateX(10px)}}' +
     '@media (prefers-reduced-motion:reduce){.user-trigger,.user-menu,.user-menu-item,.user-menu-item svg{animation:none;transition:none}}';
@@ -308,7 +308,8 @@
     ['profile', 'Profile', 'الملف الشخصي', '<circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/>'],
     ['store', 'Store', 'المتجر', '<path d="M5 8h14l1 13H4zM9 8a3 3 0 0 1 6 0"/>', 'qaStore'],
     ['internet', 'ForFaits', 'العروض', '<path d="M7 4v16m-3-3 3 3 3-3M17 20V4m-3 3 3-3 3 3"/>', 'qaForfaits'],
-    ['tax', 'Tax', 'الضرائب', '<path d="M5 3h14v18H5zM8 7h8M8 12h1m6 0h1m-8 4h1m6 0h1"/>', 'qaTax']
+    ['tax', 'Tax', 'الضرائب', '<path d="M5 3h14v18H5zM8 7h8M8 12h1m6 0h1m-8 4h1m6 0h1"/>', 'qaTax'],
+    ['spin', 'Spin', 'العجلة', '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/>']
   ];
 
   function menuItem(el, en, ar, path, key) {
@@ -404,7 +405,7 @@
       info: function (m) { miniToast(m, 'info'); },
       error: function (m) { miniToast(m, 'error'); },
       success: function (m) { miniToast(m, 'success'); }
-    }).then(function (r) { if (r && r.ok) setTimeout(function () { location.replace(r.next); }, 1200); });
+    }).then(function (r) { if (r && r.ok) setTimeout(function () { location.replace(r.next); }, 400); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
 

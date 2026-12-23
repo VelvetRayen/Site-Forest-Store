@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Forest Service | Spin &amp; Win</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/brand.css">
+<link rel="stylesheet" href="css/spin.css">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<script src="js/config.js"></script>
+<script src="js/auth.js"></script>
+</head>
+<body>
+<header>
+  <a href="/" class="brand"><span class="server-logo-slot"><img src="assets/img/logo.png" alt="" width="42" height="42"></span>Forest Service</a>
+  <div class="desktop-only"><div id="discord-auth-container"><a href="/login">Login</a></div></div>
+</header>
+<main>
+  <h1>Spin &amp; Win</h1>
+  <p class="muted">You need a spin key from the Forest Service team.</p>
+  <div class="reel"><div class="strip"></div></div>
+  <div class="box">
+    <input id="key" placeholder="Enter your spin key" aria-label="Spin key" autocomplete="off" maxlength="20">
+    <button id="go" type="button" disabled>SPIN NOW</button>
+  </div>
+  <p id="msg" aria-live="polite"></p>
+  <h2>My rewards</h2>
+  <div id="wins"></div>
+</main>
+<script src="js/spin.js"></script>
+</body>
+</html>

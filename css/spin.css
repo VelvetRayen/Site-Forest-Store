@@ -1,0 +1,18 @@
+*{box-sizing:border-box;margin:0}
+body{font-family:Cairo,system-ui,sans-serif;background:#0a0d0a;color:#f5f5f5;padding-bottom:40px}
+header,main{max-width:1040px;margin:auto;padding:14px 16px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;color:#fff;text-decoration:none}
+#discord-auth-container>a{color:#00ff52;font-weight:800}
+main{text-align:center}h1{font-size:clamp(34px,7vw,56px)}h2{font-size:18px;margin-top:22px}.muted{color:#9ca3af}
+.reel{position:relative;height:214px;overflow:hidden;border-block:1px solid #00ff5240;margin:20px 0;background:#060906;direction:ltr}
+.reel::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:#00ff52;box-shadow:0 0 14px #00ff52;z-index:2}
+.strip{position:absolute;left:50%;top:18px;display:flex;gap:12px}
+.card{flex:0 0 150px;height:178px;border-radius:16px;border-bottom:5px solid var(--c);background:linear-gradient(#0d120e 30%,#17231a);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800}
+.card b{font-size:34px;color:var(--c)}.card img{width:72px;height:72px;object-fit:contain}.card.win{box-shadow:0 0 36px var(--c)}
+.box{width:min(340px,100%);margin:auto;display:grid;gap:10px}
+.box input,.box button{height:54px;font:800 15px Cairo,sans-serif;border-radius:10px;border:1px solid #00ff5250;background:#101a13;color:#fff;text-align:center}
+.box button{background:linear-gradient(90deg,#15803d,#26ef00);color:#04120a;cursor:pointer}.box button:disabled{opacity:.5;cursor:default}
+#msg{min-height:32px;margin-top:10px;font-weight:900;color:#00ff52}#msg.err{color:#ff6b61}
+#wins{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}#wins span{padding:8px 14px;border-radius:10px;background:#101a13;border-left:4px solid #00ff52}
+.confetti{position:fixed;top:45%;left:50%;width:8px;height:14px;pointer-events:none;z-index:30}

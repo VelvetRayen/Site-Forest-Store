@@ -1,6 +1,10 @@
 # Netlify: serve every page at its clean URL (/store) as well as the .html file (/store.html).
 # Keep these in sync with the page list in js/auth.js (PAGES).
 [[redirects]]
+  from = "/spin"
+  to = "/spin.html"
+  status = 200
+[[redirects]]
   from = "/login"
   to = "/login.html"
   status = 200

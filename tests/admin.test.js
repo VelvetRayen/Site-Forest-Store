@@ -28,7 +28,7 @@ const audit = [{ action: 'order_status', target: '#ORD-1', detail: 'Completed', 
 
   const used = [...new Set([...src.matchAll(/\$\('([\w-]+)'\)/g)].map(m => m[1]))];
   assert.deepStrictEqual(used.filter(i => !(i in ids)), [], 'ids used by the scripts exist in admin.html');
-  assert.deepStrictEqual(items.map(i => i.attrs['data-tab']).sort(), ['activity', 'hotoffers', 'orders', 'overview', 'products', 'reviews', 'status', 'tickets', 'users']);
+  assert.deepStrictEqual(items.map(i => i.attrs['data-tab']).sort(), ['activity', 'hotoffers', 'orders', 'overview', 'products', 'reviews', 'spin', 'status', 'tickets', 'users']);
   assert.ok(html.includes('js/admin-products.js') && html.includes('css/admin-products.css') && html.includes('css/brand.css'));
   assert.ok((html.match(/class="server-logo-slot"><img src="assets\/img\/logo.png"/g) || []).length === 2, 'logo in login card and sidebar');
 

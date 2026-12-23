@@ -9,6 +9,19 @@ function resizeCanvas() {
 resizeCanvas();
 window.addEventListener('resize', resizeCanvas);
 
+function glowSprite(size) {
+  const sprite = document.createElement('canvas');
+  const d = size * 2 + 16;
+  sprite.width = sprite.height = Math.ceil(d);
+  const g = sprite.getContext('2d');
+  g.scale(sprite.width / d, sprite.height / d);
+  g.fillStyle = g.shadowColor = '#00ff52';
+  g.shadowBlur = 8;
+  g.arc(d / 2, d / 2, size, 0, Math.PI * 2);
+  g.fill();
+  return sprite;
+}
+
 class Particle {
   constructor() {
     this.x = Math.random() * canvas.width;
@@ -17,6 +30,7 @@ class Particle {
     this.speedX = (Math.random() - 0.5) * 0.5;
     this.speedY = (Math.random() - 0.5) * 0.5;
     this.opacity = Math.random() * 0.5 + 0.15;
+    this.sprite = glowSprite(this.size);
   }
   update() {
     this.x += this.speedX;
@@ -27,13 +41,9 @@ class Particle {
     else if (this.y < 0) this.y = canvas.height;
   }
   draw() {
-    ctx.fillStyle = `rgba(0, 255, 82, ${this.opacity})`;
-    ctx.shadowBlur = 8;
-    ctx.shadowColor = '#00ff52';
-    ctx.beginPath();
-    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.shadowBlur = 0;
+    const d = this.size * 2 + 16;
+    ctx.globalAlpha = this.opacity;
+    ctx.drawImage(this.sprite, this.x - d / 2, this.y - d / 2, d, d);
   }
 }
 
@@ -87,7 +97,7 @@ googleBtn.addEventListener('click', () => {
 });
 
 // Restores the button when the visitor comes back from Discord with "Back".
-window.addEventListener('pageshow', () => setLoading(false));
+window.addEventListener('pageshow', e => { if (e.persisted) setLoading(false); });
 
 // Member card follows the pointer.
 (function tiltPass() {
@@ -118,14 +128,15 @@ window.addEventListener('pageshow', () => setLoading(false));
   const ui = { info: m => showToast(m, 'info'), error: m => showToast(m, 'error'), success: m => showToast(m, 'success') };
 
   if (Auth.hasOAuthCallback()) {
-    setTimeout(() => setLoading(true));
+    setLoading(true, location.hash.includes('id_token=') ? googleBtn : loginBtn);
     Auth.completeDiscordLogin(ui).then(result => {
       if (!result || !result.ok) return setLoading(false);
-      setTimeout(() => window.location.replace(result.next), 1500);
+      setTimeout(() => window.location.replace(result.next), 400);
     });
     return;
   }
-  if (Auth.isLoggedIn()) window.location.replace(Auth.nextFromContext());
+  if (Auth.isLoggedIn()) return window.location.replace(Auth.nextFromContext());
+  Auth.request('/api/health').catch(() => {});
 })();
 
 function showToast(message, type = 'success') {

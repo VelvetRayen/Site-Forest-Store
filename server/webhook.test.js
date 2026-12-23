@@ -137,5 +137,5 @@ test('offer payload uses Components V2 with separators and the product image', (
   const body = require('./webhook').buildOfferPayload({ title: 'Nitro', price: '16 TND', label: 'HOT', image: 'https://img.test/a.png', url: 'https://shop.test/store' });
   const types = body.components[0].components.map(c => c.type);
   require('node:assert').strictEqual(body.flags, 32768);
-  require('node:assert').deepStrictEqual(types, [10, 14, 10, 12, 14, 10, 10]);
+  require('node:assert').deepStrictEqual(types, [10, 14, 10, 12, 14, 1, 10]);
 });

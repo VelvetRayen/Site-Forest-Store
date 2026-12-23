@@ -93,3 +93,7 @@ Admin dashboard: open `/admin.html` and log in with `ADMIN_PASSWORD`. You can ed
 The admin product tools need the `server/` folder from the same release as the site. If `/admin` shows a **Read-only mode** notice, or System Status shows *Product management API: Update needed*, Render is still running an older server: redeploy it with the current `server/` folder.
 
 Quick check: open `<API URL>/api/admin/products` in a browser. A JSON `Unauthorized` reply means the new routes exist; `Cannot GET /api/admin/products` means the server is outdated.
+
+## Spin & Win
+- Page `/spin` (user menu, login required). Admin: `/admin#spin` for prizes, weights, logos and keys.
+- Set `DISCORD_SPIN_WEBHOOK_URL` in Render (never in browser code), then redeploy the API and the site.

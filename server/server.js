@@ -12,7 +12,9 @@ const DEFAULT_REVIEWS = require('./default-reviews.json');
 
 const app = express();
 app.disable('x-powered-by');
-app.use(express.json({ limit: '20kb' }));
+// Prize logos make this one body larger than the rest.
+const smallJson = express.json({ limit: '20kb' }), prizeJson = express.json({ limit: '700kb' });
+app.use((req, res, next) => (req.path === '/api/admin/spin/prizes' ? prizeJson : smallJson)(req, res, next));
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
@@ -745,6 +747,9 @@ app.delete('/api/admin/reviews/:id', requireAdminAuth, wrap(async (req, res) => 
   audit(req, 'review_delete', req.params.id, '');
   res.json({ ok: true });
 }));
+
+/* ---------- spin & win ---------- */
+require('./spin').register(app, { mongoose, Meta, requireUser, requireAdminAuth, wrap, audit, webhookUrl: process.env.DISCORD_SPIN_WEBHOOK_URL || DISCORD_WEBHOOK_URL });
 
 /* ---------- support tickets ---------- */
 const ticketLimiter = createRateLimiter({ windowMs: 10 * 60 * 1000, max: 5 });

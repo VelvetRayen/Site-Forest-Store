@@ -177,13 +177,13 @@ function buildOfferPayload(offer) {
   const text = content => ({ type: 10, content });
   const separator = { type: 14, divider: true, spacing: 1 };
   const parts = [
-    text('## 🔥 New Hot Offer'),
+    text('## <:notif:1425144780228268113> New Hot Offer'),
     separator,
-    text('### ' + escapeMarkdown(offer.title) + '\n**💰 Price:** ' + escapeMarkdown(offer.price) + '\n**🏷️ Tag:** ' + escapeMarkdown(offer.label))
+    text('### ' + escapeMarkdown(offer.title) + '\n<a:green:1425385577464856619> **Price:** ' + escapeMarkdown(offer.price) + '\n<:emoji_3:1425140402977116190> **Tag:** ' + escapeMarkdown(offer.label))
   ];
   if (/^https?:\/\//i.test(offer.image)) parts.push({ type: 12, items: [{ media: { url: offer.image }, description: fit(offer.title, 1024) }] });
   parts.push(separator);
-  if (offer.url) parts.push(text('🛒 [Order now on Forest Service](' + offer.url + ')'));
+  if (offer.url) parts.push({ type: 1, components: [{ type: 2, style: 5, label: 'Order now on Forest Service', emoji: { name: '🛒' }, url: offer.url }] });
   parts.push(text('-# Forest Service • Limited time offer'));
   return { flags: 32768, allowed_mentions: { parse: [] }, components: [{ type: 17, accent_color: 0xff6a00, components: parts }] };
 }
@@ -239,6 +239,7 @@ function createRateLimiter(options) {
 }
 
 module.exports = {
+  postToWebhook,
   isValidWebhookUrl,
   escapeMarkdown,
   validateOrder,

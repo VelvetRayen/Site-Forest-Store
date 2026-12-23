@@ -14,10 +14,11 @@
     tickets:  { title: 'Support Tickets', sub: 'Customer support requests',                 tools: true },
     reviews:  { title: 'Reviews',         sub: 'Moderate customer reviews',                 tools: true },
     users:    { title: 'Users',           sub: 'Customer accounts and access',              tools: true },
+    spin:     { title: 'Spin & Win',      sub: 'Prizes, probability and spin keys',          tools: false },
     activity: { title: 'Activity Log',    sub: 'Everything done from this admin panel',     tools: true },
     status:   { title: 'System Status',   sub: 'API, database and notifications',           tools: false }
   };
-  var ENDPOINTS = { products: '/api/admin/products', orders: '/api/admin/orders', reviews: '/api/admin/reviews', tickets: '/api/admin/tickets', users: '/api/admin/users', hotoffers: '/api/admin/hot-offers', activity: '/api/admin/audit', stats: '/api/admin/stats', pulse: '/api/admin/pulse', export: '/api/admin/export' };
+  var ENDPOINTS = { spin: '/api/admin/spin', products: '/api/admin/products', orders: '/api/admin/orders', reviews: '/api/admin/reviews', tickets: '/api/admin/tickets', users: '/api/admin/users', hotoffers: '/api/admin/hot-offers', activity: '/api/admin/audit', stats: '/api/admin/stats', pulse: '/api/admin/pulse', export: '/api/admin/export' };
 
   var state = {
     tab: 'overview',
