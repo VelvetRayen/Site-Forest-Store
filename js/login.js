@@ -61,16 +61,29 @@ document.getElementById('year').textContent = new Date().getFullYear();
 if (window.lucide) lucide.createIcons();
 
 const loginBtn = document.getElementById('discord-login-btn');
+const googleBtn = document.getElementById('google-login-btn');
 
-function setLoading(loading) {
-  loginBtn.disabled = loading;
-  loginBtn.classList.toggle('is-loading', loading);
-  loginBtn.querySelector('.btn-label').textContent = loading ? 'Connecting...' : 'Continue with Discord';
+// `active` is the button that shows the spinner; both are disabled while connecting.
+function setLoading(loading, active) {
+  [[loginBtn, 'Continue with Discord'], [googleBtn, 'Continue with Google']].forEach(([btn, text]) => {
+    const busy = loading && btn === active;
+    btn.disabled = loading;
+    btn.classList.toggle('is-loading', busy);
+    btn.querySelector('.btn-label').textContent = busy ? 'Connecting...' : text;
+  });
 }
 
 loginBtn.addEventListener('click', () => {
-  setLoading(true);
+  setLoading(true, loginBtn);
   Auth.startDiscordLogin();
+});
+
+googleBtn.addEventListener('click', () => {
+  setLoading(true, googleBtn);
+  if (!Auth.startGoogleLogin()) {
+    setLoading(false);
+    showToast('Google login is not configured yet.', 'error');
+  }
 });
 
 // Restores the button when the visitor comes back from Discord with "Back".

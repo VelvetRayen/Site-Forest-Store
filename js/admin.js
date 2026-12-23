@@ -690,19 +690,20 @@
   }
 
   function renderUsers() {
-    var rows = state.data.users.filter(function (u) { return matches([u.username || '', u.globalName || '', u.discordId]); }).map(function (u) {
+    var rows = state.data.users.filter(function (u) { return matches([u.username || '', u.globalName || '', u.email || '', u.discordId]); }).map(function (u) {
       var btn = h('button', { class: 'btn' + (u.isBlocked ? '' : ' danger'), type: 'button', text: u.isBlocked ? 'Unblock' : 'Block' });
       btn.addEventListener('click', function () { toggleBlock(u, render); });
       var details = h('button', { class: 'btn', type: 'button', text: 'Details' });
       details.addEventListener('click', function () { openUserDetail(u); });
       return h('tr', {}, [
-        h('td', { text: u.globalName || u.username || '-' }), h('td', { text: u.discordId }),
+        h('td', { text: u.globalName || u.username || '-' }), h('td', { text: u.email || '-' }),
+        h('td', { text: String(u.discordId).indexOf('g:') === 0 ? 'Google' : 'Discord' }),
         h('td', { text: u.lastLogin ? new Date(u.lastLogin).toLocaleString() : '-' }),
         h('td', {}, [h('span', { class: 'badge ' + (u.isBlocked ? 'bad' : 'ok'), text: u.isBlocked ? 'Blocked' : 'Active' })]),
         h('td', {}, [h('div', { class: 'actions' }, [details, btn])])
       ]);
     });
-    return h('div', {}, [toolbar(plural(rows.length, 'user'), []), table(['User', 'Discord ID', 'Last login', 'Status', ''], rows)]);
+    return h('div', {}, [toolbar(plural(rows.length, 'user'), []), table(['User', 'Email', 'Login', 'Last login', 'Status', ''], rows)]);
   }
 
   function openUserDetail(u) {
@@ -732,7 +733,10 @@
         toggleBlock(u, function () { d.user.isBlocked = u.isBlocked; dismiss(); render(); });
       });
       actions.replaceChildren(blockBtn, close);
-      var facts = [['Discord ID', d.user.discordId], ['Username', d.user.username || '-'], ['Last login', d.user.lastLogin ? new Date(d.user.lastLogin).toLocaleString() : '-']];
+      var google = String(d.user.discordId).indexOf('g:') === 0;
+      // Older Discord accounts have no stored email until they log in again: show the last order's.
+      var email = d.user.email || (d.orders[0] && d.orders[0].customer.email) || '-';
+      var facts = [['Login with', google ? 'Google' : 'Discord'], ['Email', email], ['Name', d.user.globalName || d.user.username || '-'], [google ? 'Google ID' : 'Discord ID', google ? d.user.discordId.slice(2) : d.user.discordId], ['Username', d.user.username || '-'], ['Last login', d.user.lastLogin ? new Date(d.user.lastLogin).toLocaleString() : '-']];
       var kpis = [['Orders', String(d.orders.length)], ['Total spent', d.spent], ['Tickets', String(d.tickets.length)], ['Reviews', String(d.reviews)]];
       var orderRows = d.orders.slice(0, 10).map(function (o) {
         return h('tr', {}, [h('td', {}, [h('strong', { text: o.orderId }), h('div', { class: 'muted', text: new Date(o.date).toLocaleDateString() })]), h('td', { class: 'nowrap', text: o.total }), h('td', {}, [statusBadge(o.status)])]);

@@ -67,7 +67,7 @@ function openInvoice(o) {
     </div>
     ${tracker(o.status)}
     <div class="inv-grid">
-      <div><small>BILLED TO</small><b>${esc(user.name)}</b><span>${esc(o.email)}</span><span>Discord ID: ${esc(user.discordId)}</span></div>
+      <div><small>BILLED TO</small><b>${esc(user.name)}</b><span>${esc(o.email)}</span>${String(user.discordId).startsWith('g:') ? '' : `<span>Discord ID: ${esc(user.discordId)}</span>`}</div>
       <div><small>PAYMENT</small><b>${esc(o.payment)}</b><span><span class="badge ${statusClass(o.status)}">${esc(o.status)}</span></span></div>
     </div>
     <table class="inv-table">
@@ -109,7 +109,9 @@ async function submitTicket(e) {
 function init() {
   $('user-profile-name').textContent = user.name;
   $('user-email').textContent = user.email || '';
-  $('user-discord-id').textContent = 'Discord ID: ' + (user.discordId || '-');
+  const isGoogle = String(user.discordId).startsWith('g:');
+  $('user-discord-id').textContent = isGoogle ? 'Google account' : 'Discord ID: ' + (user.discordId || '-');
+  $('copy-id').hidden = isGoogle;
   const img = $('user-avatar-img');
   img.src = user.avatar || 'assets/img/logo.png';
   img.onerror = () => { img.onerror = null; img.src = 'assets/img/logo.png'; };

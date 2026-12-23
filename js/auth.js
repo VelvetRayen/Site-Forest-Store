@@ -161,11 +161,30 @@
     location.href = 'https://discord.com/oauth2/authorize?' + params.toString();
   }
 
+  function startGoogleLogin(next) {
+    var cfg = window.FOREST_CONFIG || {};
+    if (!cfg.googleClientId) return false;
+    var state = randomHex(16), nonce = randomHex(16);
+    saveOAuth({ provider: 'google', state: state, nonce: nonce, next: safeNext(next) || nextFromContext(), ts: Date.now() });
+    var params = new URLSearchParams({
+      client_id: cfg.googleClientId,
+      response_type: 'id_token',
+      redirect_uri: oauthRedirectUri(),
+      scope: 'openid email profile',
+      prompt: 'select_account',
+      state: state,
+      nonce: nonce
+    });
+    location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + params.toString();
+    return true;
+  }
+
   function parseCallback() {
     var hash = new URLSearchParams((location.hash || '').replace(/^#/, ''));
     var query = new URLSearchParams(location.search);
     var state = hash.get('state') || query.get('state');
     if (hash.get('access_token')) return { token: hash.get('access_token'), state: state };
+    if (hash.get('id_token')) return { idToken: hash.get('id_token'), state: state };
     var error = hash.get('error') || query.get('error');
     if (error && state) return { error: error, state: state };
     return null;
@@ -178,9 +197,11 @@
     var saved = readOAuth();
     clearOAuth();
     history.replaceState(null, '', location.pathname);
+    var google = !!(saved && saved.provider === 'google');
+    var provider = google ? 'Google' : 'Discord';
 
     if (cb.error) {
-      ui.error(cb.error === 'access_denied' ? 'Login was cancelled.' : 'Discord login failed. Please try again.');
+      ui.error(cb.error === 'access_denied' ? 'Login was cancelled.' : provider + ' login failed. Please try again.');
       return Promise.resolve({ ok: false });
     }
     var verified = saved && saved.state && cb.state === saved.state && Date.now() - saved.ts < OAUTH_TTL_MS;
@@ -189,11 +210,12 @@
       return Promise.resolve({ ok: false });
     }
 
-    ui.info('Connecting with Discord...');
-    return request('/api/auth/discord', { method: 'POST', body: { accessToken: cb.token }, timeoutMs: 60000 })
+    ui.info('Connecting with ' + provider + '...');
+    var body = google ? { idToken: cb.idToken, nonce: saved.nonce } : { accessToken: cb.token };
+    return request('/api/auth/' + provider.toLowerCase(), { method: 'POST', body: body, timeoutMs: 60000 })
       .then(function (res) {
         if (!res.ok || !res.data.token) {
-          ui.error(res.data.error || 'Discord connection failed.');
+          ui.error(res.data.error || provider + ' connection failed.');
           return { ok: false };
         }
         setSession(res.data.token, res.data.user);
@@ -390,7 +412,7 @@
     getUser: getUser, getToken: getToken, setSession: setSession, request: request,
     isLoggedIn: function () { return !!getUser(); },
     logout: logout, loginUrl: loginUrl, safeNext: safeNext, nextFromContext: nextFromContext,
-    startDiscordLogin: startDiscordLogin, completeDiscordLogin: completeDiscordLogin,
+    startDiscordLogin: startDiscordLogin, startGoogleLogin: startGoogleLogin, completeDiscordLogin: completeDiscordLogin,
     hasOAuthCallback: hasOAuthCallback, oauthRedirectUri: oauthRedirectUri,
     render: function () { apply(true); }
   };

@@ -544,7 +544,7 @@ document.getElementById('variants-options').addEventListener('change', (e) => {
 function updatePaymentFields() {
   const dynamicFields = document.getElementById('dynamic-fields');
   const user = Auth.getUser();
-  const who = user ? `Ordering as <strong>${esc(user.username || user.name)}</strong>${user.discordId ? ` <span>(Discord ID ${esc(user.discordId)})</span>` : ''}` : '';
+  const who = user ? `Ordering as <strong>${esc(user.username || user.name)}</strong>${user.discordId && !user.discordId.startsWith('g:') ? ` <span>(Discord ID ${esc(user.discordId)})</span>` : ''}` : '';
   if (!document.getElementById('customer-numero')) {
     dynamicFields.innerHTML = `
       <p id="order-as" class="order-as"></p>
@@ -729,7 +729,7 @@ async function handleOrderSubmit(e) {
     items: saved.items,
     total: saved.total,
     invoiceUsername: (saved.customer && saved.customer.discordUsername) || (user && user.username) || 'Client',
-    invoiceDiscordId: (saved.customer && saved.customer.discordId) || (user && user.discordId) || '-',
+    invoiceDiscordId: (saved.customer && saved.customer.discordId) || (user && !String(user.discordId).startsWith('g:') && user.discordId) || '-',
     customer
   };
 

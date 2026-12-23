@@ -35,7 +35,7 @@ else if (IS_PROD) {
 } else corsOptions = undefined; // local development: allow any origin
 app.use(cors(corsOptions));
 
-const { MONGODB_URI, ADMIN_API_KEY, ADMIN_PASSWORD, JWT_SECRET, DISCORD_CLIENT_ID, DISCORD_WEBHOOK_URL, DISCORD_OFFERS_WEBHOOK_URL } = process.env;
+const { MONGODB_URI, ADMIN_API_KEY, ADMIN_PASSWORD, JWT_SECRET, DISCORD_CLIENT_ID, DISCORD_WEBHOOK_URL, DISCORD_OFFERS_WEBHOOK_URL, GOOGLE_CLIENT_ID } = process.env;
 const PORT = process.env.PORT || 5000;
 ['MONGODB_URI', 'ADMIN_API_KEY', 'ADMIN_PASSWORD', 'JWT_SECRET', 'DISCORD_CLIENT_ID'].forEach(name => {
   if (!process.env[name]) {
@@ -51,6 +51,11 @@ const MAX_NOTIFY_ATTEMPTS = 10;
 
 mongoose.connect(MONGODB_URI).then(seedIfEmpty).catch(err => console.error('MongoDB error:', err.message));
 
+// Google accounts share the `discordId` key (as "g:<Google sub>") so orders, tickets,
+// reviews and blocking work for them without migrating the database.
+const isGoogleId = id => String(id).startsWith('g:');
+const discordOnly = (id, value) => isGoogleId(id) ? '' : value;
+
 /* ---------- models ---------- */
 const Product = mongoose.model('Product', new mongoose.Schema({
   id: { type: String, unique: true, required: true },
@@ -61,7 +66,7 @@ const Product = mongoose.model('Product', new mongoose.Schema({
 
 const User = mongoose.model('User', new mongoose.Schema({
   discordId: { type: String, unique: true, required: true },
-  username: String, globalName: String, avatar: String,
+  username: String, globalName: String, avatar: String, email: String,
   lastLogin: { type: Date, default: Date.now },
   isBlocked: { type: Boolean, default: false }
 }));
@@ -303,7 +308,7 @@ app.post('/api/auth/discord', authLimiter, wrap(async (req, res) => {
   }
   const user = await User.findOneAndUpdate(
     { discordId: String(me.id) },
-    { username: me.username, globalName: me.global_name || '', avatar: me.avatar || '', lastLogin: new Date() },
+    Object.assign({ username: me.username, globalName: me.global_name || '', avatar: me.avatar || '', lastLogin: new Date() }, me.email ? { email: me.email } : {}),
     { upsert: true, new: true, setDefaultsOnInsert: true }
   );
   if (user.isBlocked) {
@@ -321,6 +326,56 @@ app.post('/api/auth/discord', authLimiter, wrap(async (req, res) => {
       avatar: user.avatar ? 'https://cdn.discordapp.com/avatars/' + user.discordId + '/' + user.avatar + '.png' : null
     }
   });
+}));
+
+let googleKeys = { keys: [], fetchedAt: 0 };
+async function googleKey(kid) {
+  let jwk = googleKeys.keys.find(k => k.kid === kid);
+  // Google rotates its keys, so refetch hourly or when an unknown key id shows up (at most once a minute).
+  const age = Date.now() - googleKeys.fetchedAt;
+  if (age > 60 * 60 * 1000 || (!jwk && age > 60 * 1000)) {
+    const response = await fetch('https://www.googleapis.com/oauth2/v3/certs', { signal: AbortSignal.timeout(8000) });
+    if (!response.ok) throw new Error('Google keys unavailable');
+    googleKeys = { keys: (await response.json()).keys || [], fetchedAt: Date.now() };
+    jwk = googleKeys.keys.find(k => k.kid === kid);
+  }
+  return jwk ? crypto.createPublicKey({ key: jwk, format: 'jwk' }) : null;
+}
+
+// Returns the token's claims only if Google signed it, for this site, for this login attempt.
+async function verifyGoogleToken(idToken, nonce) {
+  try {
+    const decoded = jwt.decode(idToken, { complete: true });
+    const key = decoded && await googleKey(decoded.header.kid);
+    if (!key) return null;
+    const claims = jwt.verify(idToken, key, {
+      algorithms: ['RS256'], audience: GOOGLE_CLIENT_ID,
+      issuer: ['https://accounts.google.com', 'accounts.google.com']
+    });
+    return claims.nonce === nonce && claims.sub && claims.email && claims.email_verified === true ? claims : null;
+  } catch (err) {
+    console.warn('[auth] Google token rejected: ' + err.message);
+    return null;
+  }
+}
+
+app.post('/api/auth/google', authLimiter, wrap(async (req, res) => {
+  if (!GOOGLE_CLIENT_ID) return res.status(503).json({ error: 'Google login is not configured yet' });
+  const { idToken, nonce } = req.body || {};
+  if (typeof idToken !== 'string' || idToken.length > 4000 || typeof nonce !== 'string' || nonce.length < 16) {
+    return res.status(400).json({ error: 'idToken and nonce are required' });
+  }
+  const claims = await verifyGoogleToken(idToken, nonce);
+  if (!claims) return res.status(401).json({ error: 'Google login could not be verified' });
+  const name = clean(claims.name, 80) || claims.email.split('@')[0];
+  const user = await User.findOneAndUpdate(
+    { discordId: 'g:' + claims.sub },
+    { username: name, globalName: name, avatar: claims.picture || '', email: claims.email, lastLogin: new Date() },
+    { upsert: true, new: true, setDefaultsOnInsert: true }
+  );
+  if (user.isBlocked) return res.status(403).json({ error: 'This account is blocked' });
+  const token = jwt.sign({ role: 'user', sub: user.discordId }, JWT_SECRET, { algorithm: 'HS256', expiresIn: '7d' });
+  res.json({ token, user: { discordId: user.discordId, username: name, name, email: user.email, avatar: user.avatar || null } });
 }));
 
 const loginAttempts = new Map();
@@ -557,8 +612,8 @@ app.post('/api/orders', orderLimiter, requireUser, wrap(async (req, res) => {
   const fields = {
     userId: req.user.discordId,
     customerName: req.user.globalName || req.user.username,
-    discordUsername: req.user.username,
-    discordId: req.user.discordId,
+    discordUsername: discordOnly(req.user.discordId, req.user.username),
+    discordId: discordOnly(req.user.discordId, req.user.discordId),
     email,
     phone,
     items: computed.items,
@@ -709,7 +764,7 @@ app.post('/api/tickets', ticketLimiter, requireUser, wrap(async (req, res) => {
     try {
       ticket = await Ticket.create({
         ticketId: 'TCK-' + crypto.randomInt(100000, 1000000), userId: req.user.discordId,
-        username: req.user.username, discordId: req.user.discordId, email, subject, message
+        username: req.user.username, discordId: discordOnly(req.user.discordId, req.user.discordId), email, subject, message
       });
     } catch (err) {
       if (!(err && err.code === 11000)) throw err;
@@ -757,7 +812,7 @@ app.get('/api/admin/users/:discordId', requireAdminAuth, wrap(async (req, res) =
     Review.countDocuments({ userId: user.discordId })
   ]);
   res.json({
-    user: { discordId: user.discordId, username: user.username, globalName: user.globalName, avatar: user.avatar, lastLogin: user.lastLogin, isBlocked: !!user.isBlocked },
+    user: { discordId: user.discordId, email: user.email || '', username: user.username, globalName: user.globalName, avatar: user.avatar, lastLogin: user.lastLogin, isBlocked: !!user.isBlocked },
     orders: orders.map(publicOrder),
     tickets: tickets.map(ticketJson),
     reviews,
@@ -800,7 +855,7 @@ app.get('/api/admin/export', requireAdminAuth, wrap(async (req, res) => {
     products, hotOffers,
     orders: orders.map(publicOrder),
     tickets: tickets.map(ticketJson),
-    users: users.map(u => ({ discordId: u.discordId, username: u.username, globalName: u.globalName, lastLogin: u.lastLogin, isBlocked: !!u.isBlocked })),
+    users: users.map(u => ({ discordId: u.discordId, email: u.email || '', username: u.username, globalName: u.globalName, lastLogin: u.lastLogin, isBlocked: !!u.isBlocked })),
     reviews: reviews.map(reviewJson)
   });
 }));
