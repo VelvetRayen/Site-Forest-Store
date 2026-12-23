@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tax Calculator - Professional Financial Tool</title>
+  <link rel="canonical" href="https://foreststore.netlify.app/tax">
   <meta name="description" content="Calculate your income tax, deductions, and net take-home pay accurately and instantly with our advanced, user-friendly Tax Calculator.">
 
   <meta property="og:title" content="Tax Calculator - Professional Financial Tool">
@@ -172,7 +173,7 @@
           <a href="/terms" class="quick-access-item"><i data-lucide="scale" style="width:16px;height:16px;"></i> Rules</a>
           
         </div>
-        <button class="quick-access-btn" id="quick-btn" title="Quick Access">
+        <button class="quick-access-btn" id="quick-btn" title="Quick Access" aria-label="Quick Access">
           <i data-lucide="zap" style="width:24px;height:24px;"></i>
         </button>
       </div>
@@ -224,9 +225,9 @@
               Contact Us
               <span style="position: absolute; bottom: 0; left: 0; width: 24px; height: 2px; background: var(--green-a);"></span>
             </h4>
-            <form action="https://formspree.io/f/myeznbro" method="POST" style="display: flex; flex-direction: column; gap: 10px;">
-              <input type="email" name="email" required placeholder="Enter your email" style="width: 100%; padding: 10px 12px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; color: #fff; font-size: 13px; outline: none;" />
-              <textarea name="message" required placeholder="Enter your message" rows="2" style="width: 100%; padding: 10px 12px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; color: #fff; font-size: 13px; outline: none; resize: none;"></textarea>
+            <form action="https://formspree.io/f/myeznbro" method="POST" style="display: flex; flex-direction: column; gap: 10px;"><input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
+              <input type="email" name="email" aria-label="Your email" required placeholder="Enter your email" style="width: 100%; padding: 10px 12px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; color: #fff; font-size: 13px; outline: none;" />
+              <textarea name="message" aria-label="Your message" required placeholder="Enter your message" rows="2" style="width: 100%; padding: 10px 12px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; color: #fff; font-size: 13px; outline: none; resize: none;"></textarea>
               <button type="submit" style="width: 100%; background: var(--green-b); color: #0a0d0a; font-weight: 800; border: none; padding: 8px; border-radius: 8px; cursor: pointer; font-size: 13px;">Send Message</button>
             </form>
           </div>
@@ -243,6 +244,7 @@
 
   </div>
 
+  <script src="js/particles.js"></script>
   <script src="js/tax.js"></script>
 
   <div id="toast-notification">

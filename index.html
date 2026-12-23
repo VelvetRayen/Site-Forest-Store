@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Forest Service - Digital Marketplace &amp; Bots</title>
+  <link rel="canonical" href="https://foreststore.netlify.app/">
   <meta name="description" content="Your ultimate destination for Accounts, Discord , and premium digital services at the best prices in the Arab world.">
 
   <meta property="og:title" content="Forest Service - Digital Marketplace & Bots">
@@ -312,7 +313,7 @@
     <a href="/tax" class="quick-access-item"><i data-lucide="calculator" style="width:16px;height:16px;"></i> <span data-i18n="qaTax">Tax</span></a>
     <a href="/terms" class="quick-access-item"><i data-lucide="scale" style="width:16px;height:16px;"></i> <span data-i18n="qaRules">Rules</span></a>
   </div>
-  <button class="quick-access-btn" id="quick-btn" title="Quick Access">
+  <button class="quick-access-btn" id="quick-btn" title="Quick Access" aria-label="Quick Access">
     <i data-lucide="zap" style="width:24px;height:24px;"></i>
   </button>
 </div>
@@ -369,15 +370,15 @@
         </h4>
         <p style="color: #8b93a1; font-size: 13px; margin: 0 0 16px;" data-i18n="contactSub">Have a question? Send us a message.</p>
 
-        <form action="https://formspree.io/f/myeznbro" method="POST" style="display: flex; flex-direction: column; gap: 10px;">
+        <form action="https://formspree.io/f/myeznbro" method="POST" style="display: flex; flex-direction: column; gap: 10px;"><input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
           <div style="position: relative;">
             <i data-lucide="mail" style="position: absolute; left: 12px; top: 12px; width: 16px; height: 16px; color: #8b93a1;"></i>
-            <input type="email" name="email" required placeholder="Enter your email" data-i18n-ph="phEmail" style="width: 100%; padding: 10px 12px 10px 38px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; color: #fff; font-size: 13px; outline: none; box-sizing: border-box;" />
+            <input type="email" name="email" aria-label="Your email" required placeholder="Enter your email" data-i18n-ph="phEmail" style="width: 100%; padding: 10px 12px 10px 38px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; color: #fff; font-size: 13px; outline: none; box-sizing: border-box;" />
           </div>
 
           <div style="position: relative;">
             <i data-lucide="message-square" style="position: absolute; left: 12px; top: 12px; width: 16px; height: 16px; color: #8b93a1;"></i>
-            <textarea name="message" required placeholder="Enter your message" data-i18n-ph="phMessage" rows="3" style="width: 100%; padding: 10px 12px 10px 38px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; color: #fff; font-size: 13px; outline: none; resize: none; font-family: inherit; box-sizing: border-box;"></textarea>
+            <textarea name="message" aria-label="Your message" required placeholder="Enter your message" data-i18n-ph="phMessage" rows="3" style="width: 100%; padding: 10px 12px 10px 38px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; color: #fff; font-size: 13px; outline: none; resize: none; font-family: inherit; box-sizing: border-box;"></textarea>
           </div>
 
           <button type="submit" style="width: 100%; background: var(--green-b); color: #0a0d0a; font-weight: 800; border: none; padding: 10px; border-radius: 8px; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 0 10px rgba(0, 255, 82, 0.2);">
@@ -440,6 +441,7 @@
 
 <script src="js/index-i18n.js"></script>
 
+<script src="js/particles.js"></script>
 <script src="js/index.js"></script>
 
 </body>

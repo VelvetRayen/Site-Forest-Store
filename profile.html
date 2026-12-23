@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Forest Service - User Profile</title>
+  <meta name="robots" content="noindex">
   <meta name="description" content="User profile, orders, invoices, and support tickets dashboard.">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -197,9 +198,9 @@
 
         <div>
           <h4 style="color: #fff; font-weight: 800; font-size: 15px; margin: 0 0 20px; position: relative; padding-bottom: 8px;">Contact Us</h4>
-          <form action="https://formspree.io/f/myeznbro" method="POST" style="display: flex; flex-direction: column; gap: 10px;">
-            <input type="email" name="email" required placeholder="Enter your email" style="width: 100%; padding: 10px 12px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; color: #fff; font-size: 13px; outline: none;" />
-            <textarea name="message" required placeholder="Enter your message" rows="2" style="width: 100%; padding: 10px 12px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; color: #fff; font-size: 13px; outline: none; resize: none; font-family: inherit;"></textarea>
+          <form action="https://formspree.io/f/myeznbro" method="POST" style="display: flex; flex-direction: column; gap: 10px;"><input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
+            <input type="email" name="email" aria-label="Your email" required placeholder="Enter your email" style="width: 100%; padding: 10px 12px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; color: #fff; font-size: 13px; outline: none;" />
+            <textarea name="message" aria-label="Your message" required placeholder="Enter your message" rows="2" style="width: 100%; padding: 10px 12px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; color: #fff; font-size: 13px; outline: none; resize: none; font-family: inherit;"></textarea>
             <button type="submit" style="width: 100%; background: var(--green-b); color: #0a0d0a; font-weight: 800; border: none; padding: 10px; border-radius: 8px; cursor: pointer; font-size: 14px;">Send Message</button>
           </form>
         </div>

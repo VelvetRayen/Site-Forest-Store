@@ -642,7 +642,20 @@ function fitSize(font, text, maxSize, maxWidth) {
   return size;
 }
 
+// pdf-lib is large, so it is only downloaded once an order has been placed.
+function loadPdfLib() {
+  if (window.PDFLib) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://unpkg.com/pdf-lib@1.4.0/dist/pdf-lib.min.js';
+    script.onload = () => resolve();
+    script.onerror = () => { script.remove(); reject(new Error('PDF library unavailable')); };
+    document.head.appendChild(script);
+  });
+}
+
 async function buildInvoice(order) {
+  await loadPdfLib();
   const response = await fetch('assets/docs/facture.pdf');
   if (!response.ok) {
     throw new Error('facture.pdf introuvable sur le serveur (vérifiez que le fichier "facture.pdf" est bien uploadé à la racine du site).');

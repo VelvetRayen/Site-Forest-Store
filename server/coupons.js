@@ -42,7 +42,7 @@ function register(app, { mongoose, requireUser, requireAdminAuth, wrap, audit, p
     const code = clean(raw);
     const found = await usable(code, userId);
     if (found.error) return found;
-    const coupon = await Coupon.findOneAndUpdate({ code, left: { $gt: 0 } }, { $inc: { left: -1 } }, { new: true });
+    const coupon = await Coupon.findOneAndUpdate({ code, active: true, left: { $gt: 0 } }, { $inc: { left: -1 } }, { new: true });
     return coupon ? { coupon } : { error: 'This coupon has already been used' };
   }
   const release = code => Coupon.updateOne({ code }, { $inc: { left: 1 } });

@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Forest Service - Terms & Privacy Policy</title>
+  <link rel="canonical" href="https://foreststore.netlify.app/terms">
   <meta name="description" content="Read our terms of service and privacy policy to understand how Forest Service protects your data and manages digital purchases.">
 
   <meta property="og:title" content="Forest Service - Terms & Privacy Policy">
@@ -207,7 +208,7 @@
         <a href="/internet" class="quick-access-item"><i data-lucide="arrow-down-up" style="width:16px;height:16px;"></i> <span data-en="ForFaits" data-ar="العروض">ForFaits</span></a>
         <a href="/tax" class="quick-access-item"><i data-lucide="calculator" style="width:16px;height:16px;"></i> <span data-en="Tax" data-ar="الضريبة">Tax</span></a>
       </div>
-      <button class="quick-access-btn" id="quick-btn" title="Quick Access">
+      <button class="quick-access-btn" id="quick-btn" title="Quick Access" aria-label="Quick Access">
         <i data-lucide="zap" style="width:24px;height:24px;"></i>
       </button>
     </div>
@@ -259,9 +260,9 @@
           </h4>
           <p style="color: #8b93a1; font-size: 13px; margin: 0 0 16px;" data-en="Have a question? Send us a message." data-ar="لديك سؤال؟ أرسل لنا رسالة.">Have a question? Send us a message.</p>
           
-          <form action="https://formspree.io/f/myeznbro" method="POST" style="display: flex; flex-direction: column; gap: 10px;">
-            <input type="email" name="email" class="form-input" required placeholder="Enter your email" data-en-placeholder="Enter your email" data-ar-placeholder="أدخل بريدك الإلكتروني" />
-            <textarea name="message" class="form-input" required placeholder="Enter your message" data-en-placeholder="Enter your message" data-ar-placeholder="أدخل رسالتك" rows="2" style="resize: none;"></textarea>
+          <form action="https://formspree.io/f/myeznbro" method="POST" style="display: flex; flex-direction: column; gap: 10px;"><input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
+            <input type="email" name="email" aria-label="Your email" class="form-input" required placeholder="Enter your email" data-en-placeholder="Enter your email" data-ar-placeholder="أدخل بريدك الإلكتروني" />
+            <textarea name="message" aria-label="Your message" class="form-input" required placeholder="Enter your message" data-en-placeholder="Enter your message" data-ar-placeholder="أدخل رسالتك" rows="2" style="resize: none;"></textarea>
             <button type="submit" class="btn-primary" style="width: 100%; height: 38px; border-radius: 8px;" data-en="Send Message" data-ar="إرسال الرسالة">Send Message</button>
           </form>
         </div>
@@ -280,6 +281,7 @@
 
 </div>
 
+<script src="js/particles.js"></script>
 <script src="js/terms.js"></script>
 </body>
 </html>

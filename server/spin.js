@@ -19,6 +19,7 @@ function preparePrizes(list) {
     image: /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(x && x.image) && x.image.length < 40000 ? x.image : ''
   }));
   if (prizes.some(x => !x.label || !Number.isFinite(x.weight) || x.weight < 0 || x.weight > 100000)) return { error: 'Every prize needs a name and a weight of 0 or more' };
+  if (prizes.some(x => { const m = /(\d+)\s*%\s*OFF/i.exec(x.top + ' ' + x.label); return x.kind === 'prize' && m && (Number(m[1]) < 1 || Number(m[1]) > 90); })) return { error: 'Discount prizes must be between 1% and 90%' };
   return { prizes };
 }
 
@@ -78,7 +79,11 @@ function register(app, { mongoose, Meta, requireUser, requireAdminAuth, wrap, au
     const percent = spinPercent(prize);
     if (percent) {
       try { coupon = await coupons.issueSpin(percent, u.discordId, name); }
-      catch (err) { console.error('Spin coupon failed:', err.message); }
+      catch (err) {
+        console.error('Spin coupon failed:', err.message);
+        await Key.findOneAndUpdate({ code }, { $inc: { left: 1 } }); // give the spin back
+        return res.status(503).json({ error: 'Your reward could not be created. Your spin was not used, please try again.' });
+      }
     }
     res.json({ prize: publicPrize(prize), name: prizeName(prize), left: key.left, coupon });
     if (prize.kind !== 'prize') return;

@@ -101,8 +101,9 @@ const requests = [];
 
   // delete asks first (dialog auto-accepted by the harness)
   await page.locator('tr', { hasText: 'Netflix Premium (copy)' }).locator('button[aria-label="Delete"]').click();
+  await page.getByText('Delete "Netflix Premium (copy)" permanently?').waitFor();
+  await page.getByRole('button', { name: 'Delete product' }).click();
   await page.waitForSelector('tr:has-text("Netflix Premium (copy)")', { state: 'detached' });
-  assert.ok(requests.some(r => r.dialog && /Delete "Netflix Premium \(copy\)"/.test(r.dialog)));
   assert.strictEqual(requests.filter(r => r.m === 'DELETE').pop().p, '/api/admin/products/netflix-sub-copy');
 
   assert.deepStrictEqual(errors, [], 'no page errors');

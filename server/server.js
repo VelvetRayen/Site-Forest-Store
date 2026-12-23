@@ -20,6 +20,7 @@ app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'no-referrer');
+  if (req.headers.authorization) res.setHeader('Cache-Control', 'no-store');
   next();
 });
 // Browsers send the Origin without a trailing slash, so strip it from the configured values.
@@ -91,8 +92,9 @@ const orderSchema = new mongoose.Schema({
   notifying: { type: Boolean, default: false },
   notifyingAt: Date,
   notifyAttempts: { type: Number, default: 0 },
-  createdAt: { type: Date, default: Date.now }
+  createdAt: { type: Date, default: Date.now, index: true }
 });
+orderSchema.index({ notified: 1, notifyAttempts: 1 });
 // A retried checkout (same key) can never create a second order for the same customer.
 orderSchema.index({ userId: 1, idempotencyKey: 1 }, { unique: true, partialFilterExpression: { idempotencyKey: { $type: 'string' } } });
 const Order = mongoose.model('Order', orderSchema);
@@ -107,7 +109,7 @@ const Ticket = mongoose.model('Ticket', new mongoose.Schema({
   notifying: { type: Boolean, default: false },
   notifyingAt: Date,
   notifyAttempts: { type: Number, default: 0 },
-  createdAt: { type: Date, default: Date.now }
+  createdAt: { type: Date, default: Date.now, index: true }
 }));
 
 const reviewSchema = new mongoose.Schema({
@@ -120,7 +122,7 @@ reviewSchema.index({ userId: 1, product: 1 }, { unique: true, partialFilterExpre
 const Review = mongoose.model('Review', reviewSchema);
 
 const AuditLog = mongoose.model('AuditLog', new mongoose.Schema({
-  action: String, target: String, detail: String, ip: String, createdAt: { type: Date, default: Date.now }
+  action: String, target: String, detail: String, ip: String, createdAt: { type: Date, default: Date.now, index: true }
 }));
 
 const Meta = mongoose.model('Meta', new mongoose.Schema({ key: { type: String, unique: true }, value: String }));
@@ -208,16 +210,22 @@ function requireAdminAuth(req, res, next) {
 async function requireUser(req, res, next) {
   const token = bearer(req);
   if (!token) return res.status(401).json({ error: 'Please log in first' });
+  let payload;
   try {
-    const payload = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
+    payload = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
     if (payload.role !== 'user' || !payload.sub) throw new Error('not user');
+  } catch (err) {
+    return res.status(401).json({ error: 'Session expired or invalid, please log in again' });
+  }
+  try {
     const user = await User.findOne({ discordId: payload.sub });
     if (!user) return res.status(401).json({ error: 'Session invalid, please log in again' });
     if (user.isBlocked) return res.status(403).json({ error: 'This account is blocked' });
     req.user = user;
     next();
   } catch (err) {
-    return res.status(401).json({ error: 'Session expired or invalid, please log in again' });
+    console.error('requireUser failed:', err.message);
+    return res.status(503).json({ error: 'Server temporarily unavailable, please try again' });
   }
 }
 
@@ -388,6 +396,10 @@ app.post('/api/auth/google', authLimiter, wrap(async (req, res) => {
 const loginAttempts = new Map();
 const LOGIN_WINDOW_MS = 10 * 60 * 1000;
 const LOGIN_MAX_ATTEMPTS = 10;
+setInterval(() => {
+  const cutoff = Date.now() - LOGIN_WINDOW_MS;
+  for (const [ip, entry] of loginAttempts) if (entry.firstAttempt < cutoff) loginAttempts.delete(ip);
+}, LOGIN_WINDOW_MS).unref();
 
 app.post('/api/admin/login', (req, res) => {
   const ip = req.ip;
@@ -425,6 +437,7 @@ app.post('/api/products/seed', requireApiKey, wrap(async (req, res) => {
   const list = Array.isArray(req.body) && req.body.length ? req.body : CATALOG;
   const problem = list.map(validateProduct).find(Boolean);
   if (problem) return res.status(400).json({ error: 'Catalog not changed. ' + problem });
+  if (new Set(list.map(p => p.id)).size !== list.length) return res.status(400).json({ error: 'Catalog not changed. Duplicate product id' });
   await Product.deleteMany({});
   const products = await Product.insertMany(list);
   res.json({ message: 'Products Added Successfully!', count: products.length });
@@ -563,7 +576,8 @@ async function announceOffers(items) {
   if (!items.length || !isValidWebhookUrl(DISCORD_OFFERS_WEBHOOK_URL)) return;
   const site = ALLOWED_ORIGINS[0] || '';
   for (const offer of await publicOffers(items)) {
-    const image = offer.image ? new URL(offer.image, (site || SITE_URL).replace(/\/*$/, '/')).href : '';
+    let image = '';
+    try { if (offer.image) image = new URL(offer.image, (site || SITE_URL).replace(/\/*$/, '/')).href; } catch (e) { /* send without picture */ }
     await sendOfferNotification(Object.assign({}, offer, { image, url: SITE_URL }), DISCORD_OFFERS_WEBHOOK_URL)
       .catch(err => console.error('Offer notification failed:', err.message));
   }
@@ -834,13 +848,13 @@ app.get('/api/admin/users/:discordId', requireAdminAuth, wrap(async (req, res) =
   if (!found) return res.status(404).json({ error: 'User not found' });
   const user = found.toObject();
   const [orders, tickets, reviews] = await Promise.all([
-    Order.find({ userId: user.discordId }).sort({ createdAt: -1 }).limit(50),
+    Order.find({ userId: user.discordId }).sort({ createdAt: -1 }),
     Ticket.find({ userId: user.discordId }).sort({ createdAt: -1 }).limit(50).lean(),
     Review.countDocuments({ userId: user.discordId })
   ]);
   res.json({
     user: { discordId: user.discordId, email: user.email || '', username: user.username, globalName: user.globalName, avatar: user.avatar, lastLogin: user.lastLogin, isBlocked: !!user.isBlocked },
-    orders: orders.map(publicOrder),
+    orders: orders.slice(0, 50).map(publicOrder),
     tickets: tickets.map(ticketJson),
     reviews,
     spent: sumTotals(orders.filter(o => o.status === 'Paid' || o.status === 'Completed'))

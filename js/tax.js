@@ -1,61 +1,3 @@
-const canvas = document.getElementById('particles-canvas');
-const ctx = canvas.getContext('2d');
-let particlesArray = [];
-
-function resizeCanvas() {
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
-}
-resizeCanvas();
-window.addEventListener('resize', resizeCanvas);
-
-class Particle {
-  constructor() {
-    this.x = Math.random() * canvas.width;
-    this.y = Math.random() * canvas.height;
-    this.size = Math.random() * 2.5 + 0.5;
-    this.speedX = (Math.random() - 0.5) * 0.6;
-    this.speedY = (Math.random() - 0.5) * 0.6;
-    this.opacity = Math.random() * 0.6 + 0.2;
-  }
-  update() {
-    this.x += this.speedX;
-    this.y += this.speedY;
-    if (this.x > canvas.width) this.x = 0;
-    else if (this.x < 0) this.x = canvas.width;
-    if (this.y > canvas.height) this.y = 0;
-    else if (this.y < 0) this.y = canvas.height;
-  }
-  draw() {
-    ctx.fillStyle = `rgba(0, 255, 82, ${this.opacity})`;
-    ctx.shadowBlur = 10;
-    ctx.shadowColor = '#00ff52';
-    ctx.beginPath();
-    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.shadowBlur = 0;
-  }
-}
-
-function initParticles() {
-  particlesArray = [];
-  const particleCount = Math.floor((canvas.width * canvas.height) / 18000);
-  for (let i = 0; i < particleCount; i++) {
-    particlesArray.push(new Particle());
-  }
-}
-initParticles();
-
-function animateParticles() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  particlesArray.forEach(p => {
-    p.update();
-    p.draw();
-  });
-  requestAnimationFrame(animateParticles);
-}
-animateParticles();
-
 let currentMethod = 'ooredoo';
 
 function selectMethod(method) {
@@ -142,13 +84,12 @@ function setAmount(val) {
 
 function copyResult() {
   const text = document.getElementById('result-output').innerText;
-  navigator.clipboard.writeText(text);
-
-  const toast = document.getElementById('toast-notification');
-  toast.classList.add('show');
-  setTimeout(() => {
-    toast.classList.remove('show');
-  }, 2500);
+  if (!navigator.clipboard) return;
+  navigator.clipboard.writeText(text).then(() => {
+    const toast = document.getElementById('toast-notification');
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2500);
+  }).catch(() => {});
 }
 
 if (window.lucide) lucide.createIcons();

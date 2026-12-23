@@ -92,8 +92,8 @@
     if (saving) saveAttrs.disabled = '';
     return h('div', { class: 'ho' }, [
       h('div', { class: 'pm-notice' }, [
-        h('strong', { text: 'Display only' }),
-        h('p', { text: 'The starting price shown here is a promotional label. Customers still pay the product price set in Manage Products.' })
+        h('strong', { text: 'Offer prices are charged' }),
+        h('p', { text: 'For a product without variants, an active offer price is what customers pay. For a product with variants it is only shown on the home page: customers pay the variant price.' })
       ]),
       h('div', { class: 'ho-list' }, draft.items.length ? draft.items.map(row) : [h('p', { class: 'empty', text: 'No featured products yet. The Hot Offers card stays hidden on the home page until you add one.' })]),
       h('div', { class: 'ho-add' }, [select, h('button', addAttrs, [icon('plus', 'btn-ico'), 'Add product']), h('span', { class: 'muted', text: draft.items.length + ' / ' + MAX })]),
