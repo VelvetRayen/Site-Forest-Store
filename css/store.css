@@ -431,3 +431,14 @@ a.filter-btn {
 .sort-dd button[aria-pressed="true"]::after { opacity: 1; }
 @keyframes sort-in { from { opacity: 0; transform: translateY(-8px) scale(.95); } }
 @media (prefers-reduced-motion: reduce) { .sort-dd > div, .sort-dd button, .sort-dd summary::after { animation: none; transition: none; } }
+
+/* coupon */
+.coupon-box { margin-bottom: 14px; }
+.coupon-row { display: flex; gap: 8px; }
+.coupon-row input { flex: 1; min-width: 0; text-transform: uppercase; }
+#coupon-apply { padding: 0 18px; border: 1px solid var(--green-a); border-radius: 12px; background: transparent; color: var(--green-a); font-weight: 800; cursor: pointer; }
+#coupon-msg { margin: 8px 0 0; min-height: 1em; font-size: 13px; font-weight: 700; color: var(--green-a); }
+#coupon-msg.error { color: #f87171; }
+#coupon-total { display: flex; justify-content: space-between; margin-top: 6px; color: #fff; font-size: 15px; }
+#coupon-total[hidden] { display: none; }
+#coupon-total s { color: #8b93a1; margin-right: 8px; }

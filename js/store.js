@@ -463,6 +463,7 @@ function openOrderModal(productId, options) {
 
   document.querySelector('input[name="payment"][value="D17"]').checked = true;
   updatePaymentFields();
+  resetCoupon();
 
   document.getElementById('submit-order-btn').style.display = 'flex';
 
@@ -525,10 +526,44 @@ function openCartCheckout() {
 
   document.querySelector('input[name="payment"][value="D17"]').checked = true;
   updatePaymentFields();
+  resetCoupon();
 
   modal.classList.add('active');
   if (window.lucide) lucide.createIcons();
 }
+
+// The server computes the discount; this only previews it.
+let appliedCoupon = '';
+function resetCoupon(message, isError) {
+  appliedCoupon = '';
+  const msg = document.getElementById('coupon-msg');
+  msg.textContent = message || '';
+  msg.className = isError ? 'error' : '';
+  document.getElementById('coupon-total').hidden = true;
+}
+async function applyCoupon() {
+  const code = document.getElementById('coupon-code').value.trim().toUpperCase();
+  resetCoupon();
+  if (!code || !requireLogin()) return;
+  let res;
+  try {
+    res = await Auth.request('/api/coupons/check', { method: 'POST', timeoutMs: 60000, body: { code, items: selectedItems() } });
+  } catch (err) {
+    return resetCoupon('No response from the server, try again.', true);
+  }
+  if (!res.ok) return resetCoupon(res.data.error || 'Coupon not accepted', true);
+  appliedCoupon = res.data.code;
+  document.getElementById('coupon-msg').textContent = `✓ ${res.data.code} applied: -${res.data.percent}%`;
+  const box = document.getElementById('coupon-total');
+  box.querySelector('s').textContent = res.data.subtotal;
+  box.querySelector('b').textContent = res.data.total;
+  box.hidden = false;
+}
+document.getElementById('coupon-apply').addEventListener('click', applyCoupon);
+document.getElementById('coupon-code').addEventListener('input', () => resetCoupon());
+document.getElementById('coupon-code').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); applyCoupon(); }
+});
 
 function updateVariantPrice(price) {
   document.getElementById('modal-product-price').textContent = price;
@@ -539,6 +574,7 @@ document.getElementById('variants-options').addEventListener('change', (e) => {
   if (!radio || !currentSelectedProduct || !currentSelectedProduct.variants) return;
   const variant = currentSelectedProduct.variants[Number(radio.dataset.index)];
   if (variant) updateVariantPrice(variant.price);
+  if (appliedCoupon) applyCoupon();
 });
 
 function updatePaymentFields() {
@@ -694,14 +730,15 @@ async function handleOrderSubmit(e) {
     phone: document.getElementById('customer-numero').value.trim()
   };
   const items = selectedItems();
-  const idempotencyKey = checkoutKeyFor(items, payment);
+  const coupon = document.getElementById('coupon-code').value.trim().toUpperCase();
+  const idempotencyKey = checkoutKeyFor(items, payment + '|' + coupon);
 
   if (submitBtn) submitBtn.disabled = true;
   showToast('Processing...', 'Sending your order...');
 
   let res;
   try {
-    res = await Auth.request('/api/orders', { method: 'POST', timeoutMs: 60000, body: { items, payment, customer, idempotencyKey } });
+    res = await Auth.request('/api/orders', { method: 'POST', timeoutMs: 60000, body: { items, payment, customer, coupon, idempotencyKey } });
   } catch (err) {
     if (submitBtn) submitBtn.disabled = false;
     showToast('No response from the server', 'Your order may already have been received. Press "Continue order" again: it will not create a duplicate.');
@@ -721,6 +758,8 @@ async function handleOrderSubmit(e) {
   }
 
   pendingCheckout = null;
+  document.getElementById('coupon-code').value = '';
+  resetCoupon();
   const saved = res.data.order;
   const order = {
     orderId: saved.orderId,

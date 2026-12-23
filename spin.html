@@ -17,16 +17,36 @@
   <div class="desktop-only"><div id="discord-auth-container"><a href="/login">Login</a></div></div>
 </header>
 <main>
-  <h1>Spin &amp; Win</h1>
-  <p class="muted">You need a spin key from the Forest Service team.</p>
-  <div class="reel"><div class="strip"></div></div>
-  <div class="box">
-    <input id="key" placeholder="Enter your spin key" aria-label="Spin key" autocomplete="off" maxlength="20">
-    <button id="go" type="button" disabled>SPIN NOW</button>
-  </div>
-  <p id="msg" aria-live="polite"></p>
-  <h2>My rewards</h2>
-  <div id="wins"></div>
+  <section class="hero">
+    <span class="badge">🎁 Rewards</span>
+    <h1>Spin <em>&amp; Win</em></h1>
+    <p class="muted">Enter your key, spin the reel and unlock discounts and gifts.</p>
+  </section>
+
+  <section class="stage" aria-label="Spin reel">
+    <div class="reel"><div class="strip"></div></div>
+    <div class="box">
+      <div class="field"><input id="key" placeholder="Enter your spin key" aria-label="Spin key" autocomplete="off" maxlength="20"></div>
+      <button id="go" type="button" disabled>SPIN NOW</button>
+    </div>
+    <p id="msg" aria-live="polite"></p>
+  </section>
+
+  <ol class="steps">
+    <li><b>1</b><span>Get a spin key from our team</span></li>
+    <li><b>2</b><span>Paste it and press Spin</span></li>
+    <li><b>3</b><span>Your reward is saved below</span></li>
+  </ol>
+
+  <section class="panel">
+    <h2>What you can win</h2>
+    <div id="prizes"></div>
+  </section>
+
+  <section class="panel">
+    <h2>My rewards</h2>
+    <div id="wins"></div>
+  </section>
 </main>
 <script src="js/spin.js"></script>
 </body>

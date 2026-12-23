@@ -5,6 +5,7 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 const jwt = require('jsonwebtoken');
 const { sendOrderNotification, sendTicketNotification, sendOfferNotification, isValidWebhookUrl, createRateLimiter } = require('./webhook');
+const { applyDiscount } = require('./coupons');
 const { buildStats, sumTotals } = require('./stats');
 const { computeOrder, isValidPriceLabel, startingPrice, withStartingPrice, validateProduct, prepareProduct } = require('./pricing');
 const CATALOG = require('./catalog.json');
@@ -39,6 +40,8 @@ app.use(cors(corsOptions));
 
 const { MONGODB_URI, ADMIN_API_KEY, ADMIN_PASSWORD, JWT_SECRET, DISCORD_CLIENT_ID, DISCORD_WEBHOOK_URL, DISCORD_OFFERS_WEBHOOK_URL, GOOGLE_CLIENT_ID } = process.env;
 const PORT = process.env.PORT || 5000;
+// Where the "Order now" button of the Discord offer message leads.
+const SITE_URL = process.env.SITE_URL || 'https://foreststore.netlify.app/';
 ['MONGODB_URI', 'ADMIN_API_KEY', 'ADMIN_PASSWORD', 'JWT_SECRET', 'DISCORD_CLIENT_ID'].forEach(name => {
   if (!process.env[name]) {
     console.error('Missing ' + name + ' in your .env file. Copy .env.example to .env and fill it in.');
@@ -80,6 +83,8 @@ const orderSchema = new mongoose.Schema({
   customerName: String, discordUsername: String, discordId: String, email: String, phone: String,
   items: [{ productId: String, title: String, variant: String, qty: Number, price: String, lineTotal: String }],
   total: String,
+  subtotal: String,
+  coupon: String,
   payment: String,
   status: { type: String, enum: ORDER_STATUSES, default: 'Pending' },
   notified: { type: Boolean, default: false },
@@ -234,7 +239,7 @@ async function discordGet(path, accessToken) {
 
 function orderForWebhook(o) {
   return {
-    orderId: o.orderId, items: o.items, total: o.total, payment: o.payment,
+    orderId: o.orderId, items: o.items, total: o.coupon ? o.total + ' (coupon ' + o.coupon + ', before: ' + o.subtotal + ')' : o.total, payment: o.payment,
     date: o.createdAt.toISOString(),
     customer: { name: o.customerName, discordUsername: o.discordUsername, discordId: o.discordId, email: o.email, phone: o.phone }
   };
@@ -274,7 +279,7 @@ const notifyTicket = ticket => claimAndSend(Ticket, ticket, t => sendTicketNotif
 
 function publicOrder(o) {
   return {
-    orderId: o.orderId, items: o.items, total: o.total, payment: o.payment, status: o.status,
+    orderId: o.orderId, items: o.items, total: o.total, subtotal: o.subtotal || '', coupon: o.coupon || '', payment: o.payment, status: o.status,
     date: o.createdAt, notified: o.notified,
     customer: { name: o.customerName, discordUsername: o.discordUsername, discordId: o.discordId, email: o.email, phone: o.phone }
   };
@@ -558,8 +563,8 @@ async function announceOffers(items) {
   if (!items.length || !isValidWebhookUrl(DISCORD_OFFERS_WEBHOOK_URL)) return;
   const site = ALLOWED_ORIGINS[0] || '';
   for (const offer of await publicOffers(items)) {
-    const image = offer.image && site ? new URL(offer.image, site + '/').href : offer.image;
-    await sendOfferNotification(Object.assign({}, offer, { image, url: site && site + '/store' }), DISCORD_OFFERS_WEBHOOK_URL)
+    const image = offer.image ? new URL(offer.image, (site || SITE_URL).replace(/\/*$/, '/')).href : '';
+    await sendOfferNotification(Object.assign({}, offer, { image, url: SITE_URL }), DISCORD_OFFERS_WEBHOOK_URL)
       .catch(err => console.error('Offer notification failed:', err.message));
   }
 }
@@ -624,18 +629,30 @@ app.post('/api/orders', orderLimiter, requireUser, wrap(async (req, res) => {
   };
   if (key) fields.idempotencyKey = key;
 
+  // Coupon last, once everything else is valid, so a refused order never burns a use.
+  if (body.coupon) {
+    const { coupon, error } = await coupons.claim(body.coupon, req.user.discordId);
+    if (error) return res.status(400).json({ error });
+    fields.coupon = coupon.code;
+    fields.subtotal = fields.total;
+    fields.total = applyDiscount(fields.total, coupon.percent);
+  }
+  const giveBack = () => (fields.coupon ? coupons.release(fields.coupon) : null);
+
   let order = null;
   for (let attempt = 0; attempt < 5 && !order; attempt++) {
     try {
       order = await Order.create(Object.assign({ orderId: '#ORD-' + crypto.randomInt(100000, 1000000) }, fields));
     } catch (err) {
-      if (!(err && err.code === 11000)) throw err;
+      if (!(err && err.code === 11000)) { await giveBack(); throw err; }
       if (key) { // lost a race with an identical request: return the winner
         const winner = await Order.findOne({ userId: req.user.discordId, idempotencyKey: key });
+        if (winner) await giveBack();
         if (winner) return res.status(200).json({ ok: true, duplicate: true, order: publicOrder(winner) });
       }
     }
   }
+  if (!order) await giveBack();
   if (!order) return res.status(500).json({ error: 'Could not generate an order id, please try again' });
 
   // Answer the customer first; Discord is notified in the background (and retried if it fails).
@@ -749,7 +766,12 @@ app.delete('/api/admin/reviews/:id', requireAdminAuth, wrap(async (req, res) => 
 }));
 
 /* ---------- spin & win ---------- */
-require('./spin').register(app, { mongoose, Meta, requireUser, requireAdminAuth, wrap, audit, webhookUrl: process.env.DISCORD_SPIN_WEBHOOK_URL || DISCORD_WEBHOOK_URL });
+const coupons = require('./coupons').register(app, {
+  mongoose, requireUser, requireAdminAuth, wrap, audit,
+  priceItems: async items => computeOrder(Array.isArray(items) ? items.map(i => ({ id: i && i.id, variant: i && i.variant, qty: i && i.qty })) : null,
+    await withOfferPrices(await Product.find({ visible: { $ne: false } }).lean()))
+});
+require('./spin').register(app, { coupons, mongoose, Meta, requireUser, requireAdminAuth, wrap, audit, webhookUrl: process.env.DISCORD_SPIN_WEBHOOK_URL || DISCORD_WEBHOOK_URL });
 
 /* ---------- support tickets ---------- */
 const ticketLimiter = createRateLimiter({ windowMs: 10 * 60 * 1000, max: 5 });

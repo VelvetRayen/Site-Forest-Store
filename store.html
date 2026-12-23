@@ -221,6 +221,16 @@
             <div id="variants-options" style="display:flex; flex-direction:column; gap:8px;"></div>
           </div>
 
+          <div class="coupon-box">
+            <label class="field-label" for="coupon-code">Coupon code (optional)</label>
+            <div class="coupon-row">
+              <input class="field-input" type="text" id="coupon-code" maxlength="24" autocomplete="off" placeholder="FOREST10">
+              <button type="button" id="coupon-apply">Apply</button>
+            </div>
+            <p id="coupon-msg" role="status"></p>
+            <div id="coupon-total" hidden><strong>Total</strong><span><s></s> <b></b></span></div>
+          </div>
+
           <button type="submit" id="submit-order-btn" class="btn-primary" style="width:100%; padding:14px; border-radius:12px; font-size:15px; display:flex; align-items:center; justify-content:center; gap:8px;">
             <i data-lucide="check-circle" style="width:18px; height:18px;"></i>
             <span>Continue order</span>

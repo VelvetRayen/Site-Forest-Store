@@ -14,15 +14,16 @@
     tickets:  { title: 'Support Tickets', sub: 'Customer support requests',                 tools: true },
     reviews:  { title: 'Reviews',         sub: 'Moderate customer reviews',                 tools: true },
     users:    { title: 'Users',           sub: 'Customer accounts and access',              tools: true },
-    spin:     { title: 'Spin & Win',      sub: 'Prizes, probability and spin keys',          tools: false },
+    spin:     { title: 'Spin & Win',      sub: 'Prizes, probability and spin keys',          tools: true  },
+    coupons:  { title: 'Coupons',         sub: 'Discount codes and spin rewards',           tools: true },
     activity: { title: 'Activity Log',    sub: 'Everything done from this admin panel',     tools: true },
     status:   { title: 'System Status',   sub: 'API, database and notifications',           tools: false }
   };
-  var ENDPOINTS = { spin: '/api/admin/spin', products: '/api/admin/products', orders: '/api/admin/orders', reviews: '/api/admin/reviews', tickets: '/api/admin/tickets', users: '/api/admin/users', hotoffers: '/api/admin/hot-offers', activity: '/api/admin/audit', stats: '/api/admin/stats', pulse: '/api/admin/pulse', export: '/api/admin/export' };
+  var ENDPOINTS = { coupons: '/api/admin/coupons', spin: '/api/admin/spin', products: '/api/admin/products', orders: '/api/admin/orders', reviews: '/api/admin/reviews', tickets: '/api/admin/tickets', users: '/api/admin/users', hotoffers: '/api/admin/hot-offers', activity: '/api/admin/audit', stats: '/api/admin/stats', pulse: '/api/admin/pulse', export: '/api/admin/export' };
 
   var state = {
     tab: 'overview',
-    data: { products: [], orders: [], reviews: [], tickets: [], users: [], activity: [], hotoffers: { items: [] } },
+    data: { products: [], orders: [], reviews: [], tickets: [], users: [], activity: [], hotoffers: { items: [] }, coupons: [] },
     stats: null,
     pulse: null,
     loaded: {},
@@ -310,7 +311,7 @@
       if (!parts.length) { paintCounts(); return; }
       toast(parts.join(', '));
       beep();
-      if (state.tab === 'status' || state.tab === 'products' || state.tab === 'hotoffers' || state.tab === 'activity') fetchAll().then(paintCounts).catch(function () {});
+      if (state.tab === 'status' || state.tab === 'products' || state.tab === 'hotoffers' || state.tab === 'spin' || state.tab === 'coupons' || state.tab === 'activity') fetchAll().then(paintCounts).catch(function () {});
       else load(state.tab);
     }).catch(function () {});
   }

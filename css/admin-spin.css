@@ -1,0 +1,28 @@
+.sp-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin-bottom: 18px; }
+.sp-stats div { display: flex; flex-direction: column; padding: 14px 18px; background: var(--card); }
+.sp-stats strong { font-size: 26px; font-weight: 900; color: #fff; }
+.sp-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.sp-tabs .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.sp-bar { display: flex; height: 18px; margin-bottom: 16px; border-radius: 9px; overflow: hidden; background: #0a130d; }
+.sp-bar i { transition: width .2s; }
+.sp-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; }
+.sp-prize { display: grid; grid-template-columns: 96px minmax(0, 1fr) 200px; gap: 16px; align-items: center; padding: 14px; background: var(--card); border: 1px solid var(--line-soft); border-left: 4px solid var(--c); border-radius: 14px; }
+.sp-face { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 112px; padding: 6px; text-align: center; font-weight: 800; font-size: 12px; overflow: hidden; border-radius: 12px; border-bottom: 5px solid var(--c); background: #111712; }
+.sp-face b { font-size: 26px; color: var(--c); }
+.sp-face img { width: 52px; height: 52px; object-fit: contain; }
+.sp-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
+.sp-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.sp-field input, .sp-field select { width: 100%; min-height: 40px; }
+.sp-field input[type="color"] { padding: 4px; cursor: pointer; }
+.sp-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.sp-side .actions { justify-content: flex-end; }
+.sp-chance { font-size: 24px; color: #fff; margin-right: 6px; }
+.sp-file { position: absolute; width: 1px; height: 1px; opacity: 0; }
+label.btn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sp-save { position: sticky; bottom: 12px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 16px; padding: 12px 16px; background: var(--card-2); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 30px #0009; }
+.sp-create { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 16px; }
+.sp-fresh { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; padding: 14px; border: 1px solid var(--accent); border-radius: 14px; }
+.sp-fresh code { white-space: pre; font-size: 16px; }
+@media (max-width: 1100px) { .sp-prize { grid-template-columns: 96px minmax(0, 1fr); } .sp-side { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; } }
+@media (max-width: 560px) { .sp-prize { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .sp-bar i { transition: none; } }
