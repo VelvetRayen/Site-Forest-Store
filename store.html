@@ -26,6 +26,7 @@
 
 
 <link rel="stylesheet" href="css/store.css">
+<link rel="stylesheet" href="css/checkout.css">
 <link rel="stylesheet" href="css/cart.css">
 <link rel="stylesheet" href="css/brand.css">
 <script src="js/config.js"></script>
@@ -189,40 +190,33 @@
           </button>
         </div>
 
-        <div id="cart-summary" style="display:none; margin-bottom:16px; padding:12px; background:rgba(255,255,255,.03); border:1px solid rgba(0,255,82,.2); border-radius:10px; font-size:13px; color:#d1d5db; flex-direction:column; gap:6px;"></div>
-
         <form id="order-form">
-          
-          <div id="payment-method-selector" style="margin-bottom:16px;">
-            <label style="display:block; color:#d1d5db; font-size:13px; font-weight:700; margin-bottom:8px;">Select Payment Method</label>
-            <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:10px;">
-              <label style="display:flex; align-items:center; gap:8px; padding:10px 12px; background:rgba(255,255,255,.03); border:1px solid rgba(0,255,82,.2); border-radius:10px; cursor:pointer;">
-                <input type="radio" name="payment" value="D17" checked style="accent-color:var(--green-a);" />
-                <span style="font-size:13px; color:#fff; font-weight:700;">D17 (Tunisia)</span>
-              </label>
-              <label style="display:flex; align-items:center; gap:8px; padding:10px 12px; background:rgba(255,255,255,.03); border:1px solid rgba(0,255,82,.2); border-radius:10px; cursor:pointer;">
-                <input type="radio" name="payment" value="Ooredoo" style="accent-color:var(--green-a);" />
-                <span style="font-size:13px; color:#fff; font-weight:700;">Ooredoo</span>
-              </label>
-              <label style="display:flex; align-items:center; gap:8px; padding:10px 12px; background:rgba(255,255,255,.03); border:1px solid rgba(0,255,82,.2); border-radius:10px; cursor:pointer;">
-                <input type="radio" name="payment" value="Binance" style="accent-color:var(--green-a);" />
-                <span style="font-size:13px; color:#fff; font-weight:700;">Binance</span>
-              </label>
-              <label style="display:flex; align-items:center; gap:8px; padding:10px 12px; background:rgba(255,255,255,.03); border:1px solid rgba(0,255,82,.2); border-radius:10px; cursor:pointer;">
-                <input type="radio" name="payment" value="Discord Credit" style="accent-color:var(--green-a);" />
-                <span style="font-size:13px; color:#fff; font-weight:700;">Discord Credit (ProBot)</span>
-              </label>
-            </div>
-          </div>
+<div class="checkout-grid"><div>
+<section class="step"><button type="button" class="step-head" data-step="0"><b>1</b><span>Order</span></button><div class="step-body" hidden><div id="cart-summary" style="display:none; margin-bottom:16px; padding:12px; background:rgba(255,255,255,.03); border:1px solid rgba(0,255,82,.2); border-radius:10px; font-size:13px; color:#d1d5db; flex-direction:column; gap:6px;"></div>
 
-          <div id="dynamic-fields" style="margin-bottom:16px;"></div>
-
-          <div id="variants-container" style="margin-bottom:16px; display:none;">
+        <div id="variants-container" style="margin-bottom:16px; display:none;">
             <label style="display:block; color:#d1d5db; font-size:13px; font-weight:700; margin-bottom:8px;">Select Pack / Variant</label>
             <div id="variants-options" style="display:flex; flex-direction:column; gap:8px;"></div>
           </div>
 
-          <div class="coupon-box">
+          <button type="button" id="add-to-cart-btn" style="width:100%; margin-top:10px; padding:12px; border-radius:12px; font-size:14px; font-weight:800; display:flex; align-items:center; justify-content:center; gap:8px; background:rgba(0,255,82,.08); border:1px solid rgba(0,255,82,.3); color:var(--green-a); cursor:pointer;">
+            <i data-lucide="shopping-cart" style="width:18px; height:18px;"></i>
+            <span>Add to cart</span>
+          </button>
+
+        <button type="button" class="step-next" data-step="1">Continue</button></div></section>
+<section class="step"><button type="button" class="step-head" data-step="1"><b>2</b><span>Payment</span></button><div class="step-body" hidden><div id="payment-method-selector"><div class="pay-grid"><label class="pay-tile"><input type="radio" name="payment" value="D17" checked /><img src="assets/img/pay/d17.png" alt=""><span>D17 (Tunisia)</span></label><label class="pay-tile"><input type="radio" name="payment" value="Ooredoo" /><img src="assets/img/pay/ooredoo.png" alt=""><span>Ooredoo</span></label><label class="pay-tile"><input type="radio" name="payment" value="Binance" /><img src="assets/img/pay/binance.png" alt=""><span>Binance</span></label><label class="pay-tile"><input type="radio" name="payment" value="Discord Credit" /><img src="assets/img/pay/probot.png" alt=""><span>ProBot Credit</span></label></div></div>
+<div id="coupon-slot"></div><button type="button" class="step-next" data-step="2">Continue</button></div></section>
+<section class="step"><button type="button" class="step-head" data-step="2"><b>3</b><span>Contact</span></button><div class="step-body" hidden><div id="dynamic-fields" style="margin-bottom:16px;"></div>
+
+          <button type="submit" id="submit-order-btn" class="btn-primary" style="width:100%; padding:14px; border-radius:12px; font-size:15px; display:flex; align-items:center; justify-content:center; gap:8px;">
+            <i data-lucide="check-circle" style="width:18px; height:18px;"></i>
+            <span>Continue order</span>
+          </button>
+
+          </div></section>
+</div>
+<aside class="checkout-side"><div class="coupon-box">
             <label class="field-label" for="coupon-code">Coupon code (optional)</label>
             <div class="coupon-row">
               <input class="field-input" type="text" id="coupon-code" maxlength="24" autocomplete="off" placeholder="FOREST10">
@@ -232,17 +226,10 @@
             <div id="coupon-total" hidden><strong>Total</strong><span><s></s> <b></b></span></div>
           </div>
 
-          <button type="submit" id="submit-order-btn" class="btn-primary" style="width:100%; padding:14px; border-radius:12px; font-size:15px; display:flex; align-items:center; justify-content:center; gap:8px;">
-            <i data-lucide="check-circle" style="width:18px; height:18px;"></i>
-            <span>Continue order</span>
-          </button>
+          <div class="side-total"><span>Total</span><strong id="side-total"></strong></div></aside></div>
 
-          <button type="button" id="add-to-cart-btn" style="width:100%; margin-top:10px; padding:12px; border-radius:12px; font-size:14px; font-weight:800; display:flex; align-items:center; justify-content:center; gap:8px; background:rgba(0,255,82,.08); border:1px solid rgba(0,255,82,.3); color:var(--green-a); cursor:pointer;">
-            <i data-lucide="shopping-cart" style="width:18px; height:18px;"></i>
-            <span>Add to cart</span>
-          </button>
-
-        </form>
+          
+          </form>
       </div>
     </div>
 
@@ -366,5 +353,6 @@
   </div>
 
 <script src="js/store.js"></script>
+<script src="js/checkout.js" defer></script>
 </body>
 </html>
