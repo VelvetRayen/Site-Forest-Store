@@ -5,6 +5,7 @@ window.FOREST_CONFIG = {
   oauthRedirectUri: '',
   googleClientId: '605091258305-pdq9v1nffkuheugd01qupmm6bta4tnsh.apps.googleusercontent.com', // Google OAuth Client ID (public value)
   usdToTnd: 2.9,
+  instagramUrl: 'https://www.instagram.com/med_rayen.2/',
   phone: '+216 27966681',
   whatsappNumber: '+21625310421'
 };

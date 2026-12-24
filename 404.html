@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Page not found | Forest Service</title>
+  <link rel="icon" type="image/png" href="/assets/favicon.png">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; background: radial-gradient(circle at 50% 30%, rgba(0,255,82,.13), transparent 55%), #070a07; color: #fff; font-family: 'Cairo', sans-serif; text-align: center; }
+    main { width: 100%; max-width: 560px; padding: 40px 32px; background: rgba(255,255,255,.025); border: 1px solid rgba(0,255,82,.2); border-radius: 24px; box-shadow: 0 0 50px rgba(0,255,82,.08); }
+    .brand { display: inline-flex; align-items: center; gap: 10px; color: #fff; font-weight: 900; font-size: 18px; text-decoration: none; }
+    .brand img { width: 42px; height: 42px; border-radius: 12px; }
+    .code { margin: 18px 0 2px; font-size: clamp(90px, 24vw, 150px); line-height: 1.1; font-weight: 900; background: linear-gradient(180deg, #00ff52, #0d7a36); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 24px rgba(0,255,82,.35)); }
+    h1 { font-size: 22px; font-weight: 900; }
+    p { margin: 8px 0 26px; color: #9ca3af; font-size: 14px; line-height: 1.7; }
+    .actions { display: flex; gap: 10px; }
+    .actions a { flex: 1; padding: 12px; border-radius: 10px; font-weight: 700; font-size: 14px; text-decoration: none; border: 1px solid rgba(255,255,255,.12); color: #fff; transition: transform .2s; }
+    .actions a.primary { background: #00ff52; border-color: #00ff52; color: #06210d; }
+    .actions a:hover { transform: translateY(-2px); }
+    nav { display: flex; justify-content: center; flex-wrap: wrap; gap: 20px; margin-top: 24px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.06); }
+    nav a { color: #8b93a1; font-size: 13px; text-decoration: none; }
+    nav a:hover { color: #00ff52; }
+    @media (max-width: 420px) { .actions { flex-direction: column; } main { padding: 32px 20px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="brand" href="/"><img src="/assets/img/logo.png" alt="">Forest Service</a>
+    <div class="code">404</div>
+    <h1>Page not found</h1>
+    <p>The page you are looking for does not exist or has been moved.</p>
+    <div class="actions">
+      <a class="primary" href="/">Back to Home</a>
+      <a href="/store">Visit the store</a>
+    </div>
+    <nav>
+      <a href="/review">Reviews</a>
+      <a href="/faq">FAQ</a>
+      <a href="/terms">Rules</a>
+      <a href="/profile">Profile</a>
+    </nav>
+  </main>
+</body>
+</html>
