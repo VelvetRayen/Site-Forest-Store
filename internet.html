@@ -39,6 +39,33 @@
 
 <div id="toast-container"></div>
 
+<div id="pay-modal" role="dialog" aria-modal="true" aria-labelledby="pay-title" hidden>
+  <div class="pay-box">
+    <h3 id="pay-title" data-en="Select Payment Method" data-ar="اختر طريقة الدفع">Select Payment Method</h3>
+    <div class="pay-cards">
+        <button type="button" data-pay="D17" aria-pressed="false">
+          <img src="assets/img/d17.png" alt="">
+          <b>D17</b>
+          <small>Pay with D17</small>
+        </button>
+        <button type="button" data-pay="Binance" aria-pressed="false">
+          <img src="assets/img/binance.png" alt="">
+          <b>Binance</b>
+          <small>Pay with Binance</small>
+        </button>
+    </div>
+    <dl class="pay-summary">
+      <div><dt data-en="Forfait" data-ar="الباقة">Forfait</dt><dd id="pay-forfait"></dd></div>
+      <div><dt data-en="Phone Number" data-ar="رقم الهاتف">Phone Number</dt><dd id="pay-phone" dir="ltr"></dd></div>
+      <div class="pay-total"><dt data-en="Total to Pay" data-ar="المبلغ الجملي">Total to Pay</dt><dd id="pay-amount" dir="ltr"></dd></div>
+    </dl>
+    <div class="pay-actions">
+      <button type="button" id="pay-back" data-en="Back" data-ar="رجوع">Back</button>
+      <button type="button" id="pay-continue" class="btn-primary" data-en="Continue →" data-ar="متابعة ←" disabled>Continue →</button>
+    </div>
+  </div>
+</div>
+
 <div id="site" style="position: relative; z-index: 2;">
 
   <header id="navbar">
@@ -109,9 +136,21 @@
         <p style="color: #9ca3af; font-size: 15px;" data-en="Profitez du haut débit au meilleur prix" data-ar="استمتع بالإنترنت العالي السرعة بأفضل الأسعار">Profitez du haut débit au meilleur prix</p>
       </div>
 
-      <div style="max-width: 420px; margin: 0 auto 32px;">
-        <label for="forfait-number" style="display:block; margin-bottom:8px; font-size:13px; font-weight:700; color:#9ca3af;" data-en="Numéro à recharger" data-ar="الرقم المراد شحنه">Numéro à recharger</label>
-        <input id="forfait-number" class="form-input" type="tel" inputmode="numeric" autocomplete="tel" placeholder="e.g. 27966681" data-en-placeholder="e.g. 27966681" data-ar-placeholder="مثال: 27966681">
+      <div class="sim-zone">
+        <p data-en="Choisissez votre opérateur" data-ar="اختر المشغل">Choisissez votre opérateur</p>
+        <div class="dock">
+          <button type="button" data-op="Ooredoo" data-c="#ed1c24"><img src="assets/img/ooredoo.png" alt="Ooredoo"></button>
+          <button type="button" data-op="Orange" data-c="#ff7900"><img src="assets/img/orange.png" alt="Orange"></button>
+          <button type="button" data-op="Tunisie Telecom" data-c="#0a6cff"><img src="assets/img/tt.png" alt="Tunisie Telecom"></button>
+        </div>
+        <div class="sim">
+          <div class="sim-top"><span class="chip"></span><b id="op-name">?</b></div>
+          <label for="forfait-number" data-en="Numéro à recharger" data-ar="الرقم المراد شحنه">Numéro à recharger</label>
+          <div class="phone" dir="ltr">
+            <span>+216</span>
+            <input id="forfait-number" class="form-input" type="tel" dir="ltr" inputmode="numeric" autocomplete="tel-national" placeholder="e.g. 27966681" data-en-placeholder="e.g. 27966681" data-ar-placeholder="مثال: 27966681" disabled>
+          </div>
+        </div>
       </div>
 
       <div class="packages-grid">

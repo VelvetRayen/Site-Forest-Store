@@ -1,5 +1,10 @@
 'use strict';
 
+const crypto = require('crypto');
+
+const PAYMENTS = ['D17', 'Binance'];
+const OPERATORS = ['Ooredoo', 'Orange', 'Tunisie Telecom'];
+
 const KEY = 'forfaits';
 const DEFAULTS = [
   { id: 'starter', name: 'STARTER', gb: '4', price: '8.000' },
@@ -23,7 +28,7 @@ function prepare(body) {
   return { items };
 }
 
-function register(app, { Meta, requireAdminAuth, wrap, audit }) {
+function register(app, { Meta, requireAdminAuth, wrap, audit, Order, requireUser, orderLimiter, publicOrder, notifyOrder }) {
   const read = async () => {
     const doc = await Meta.findOne({ key: KEY });
     try { return doc ? JSON.parse(doc.value) : DEFAULTS; } catch (e) { return DEFAULTS; }
@@ -34,6 +39,46 @@ function register(app, { Meta, requireAdminAuth, wrap, audit }) {
   });
 
   app.get('/api/forfaits', send);
+
+  app.post('/api/forfaits/orders', orderLimiter, requireUser, wrap(async (req, res) => {
+    const body = req.body || {};
+    const key = body.idempotencyKey;
+    if (typeof key !== 'string' || !/^[A-Za-z0-9_-]{16,64}$/.test(key)) return res.status(400).json({ error: 'Invalid idempotencyKey' });
+    const userId = req.user.discordId;
+    const existing = await Order.findOne({ userId, idempotencyKey: key });
+    if (existing) return res.status(200).json({ ok: true, order: publicOrder(existing) });
+
+    if (!PAYMENTS.includes(body.payment)) return res.status(400).json({ error: 'Invalid payment method' });
+    if (!OPERATORS.includes(body.operator)) return res.status(400).json({ error: 'Invalid operator' });
+    const phone = String(body.phone || '');
+    if (!/^\+216\d{8}$/.test(phone)) return res.status(400).json({ error: 'Invalid phone number' });
+    const forfait = (await read()).find(i => i.name === body.name);
+    if (!forfait) return res.status(400).json({ error: 'Unknown forfait' });
+
+    // The price comes from the server. Only Ooredoo prices are known.
+    const total = body.operator === 'Ooredoo' ? forfait.price + ' TND' : 'Prix à confirmer';
+    const discord = String(userId).startsWith('g:') ? '' : userId;
+    const fields = {
+      userId, idempotencyKey: key, phone, total, payment: body.payment,
+      customerName: req.user.globalName || req.user.username,
+      discordUsername: discord ? req.user.username : '', discordId: discord,
+      email: req.user.email || '',
+      items: [{ productId: 'forfait-' + forfait.id, title: 'Forfait ' + body.operator + ' ' + forfait.name + ' ' + forfait.gb + ' GB', variant: '', qty: 1, price: total, lineTotal: total }]
+    };
+    let order = null;
+    for (let attempt = 0; attempt < 5 && !order; attempt++) {
+      try {
+        order = await Order.create(Object.assign({ orderId: '#ORD-' + crypto.randomInt(100000, 1000000) }, fields));
+      } catch (err) {
+        if (!(err && err.code === 11000)) throw err;
+        const winner = await Order.findOne({ userId, idempotencyKey: key });
+        if (winner) return res.status(200).json({ ok: true, order: publicOrder(winner) });
+      }
+    }
+    if (!order) return res.status(500).json({ error: 'Could not generate an order id, please try again' });
+    res.status(201).json({ ok: true, order: publicOrder(order) });
+    notifyOrder(order).catch(err => console.error('notify error:', err.message));
+  }));
   app.get('/api/admin/forfaits', requireAdminAuth, send);
   app.put('/api/admin/forfaits', requireAdminAuth, wrap(async (req, res) => {
     const { items, error } = prepare(req.body);

@@ -792,7 +792,7 @@ const coupons = require('./coupons').register(app, {
   priceItems: async (items, currency) => computeOrder(Array.isArray(items) ? items.map(i => ({ id: i && i.id, variant: i && i.variant, qty: i && i.qty })) : null,
     await withOfferPrices(await Product.find({ visible: { $ne: false } }).lean()), currency)
 });
-require('./forfaits').register(app, { Meta, requireAdminAuth, wrap, audit });
+require('./forfaits').register(app, { Meta, requireAdminAuth, wrap, audit, Order, requireUser, orderLimiter, publicOrder, notifyOrder });
 require('./reset').register(app, { Order, Ticket, requireAdminAuth, wrap, audit, code: process.env.RESET_CODE, webhookUrl: process.env.DISCORD_RESET_WEBHOOK_URL || DISCORD_WEBHOOK_URL });
 require('./spin').register(app, { coupons, mongoose, Meta, requireUser, requireAdminAuth, wrap, audit, webhookUrl: process.env.DISCORD_SPIN_WEBHOOK_URL || DISCORD_WEBHOOK_URL });
 
