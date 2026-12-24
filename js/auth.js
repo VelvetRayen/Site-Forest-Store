@@ -82,7 +82,7 @@
   }
 
   var PAGES = { index: '/', store: '/store', review: '/review', faq: '/faq', terms: '/terms',
-                tax: '/tax', internet: '/internet', profile: '/profile', spin: '/spin', login: '/login' };
+                internet: '/internet', profile: '/profile', spin: '/spin', login: '/login' };
 
   function pageKey(pathname) {
     var seg = (pathname || '').split('/').filter(Boolean).pop() || 'index';
@@ -308,7 +308,6 @@
     ['profile', 'Profile', 'الملف الشخصي', '<circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/>'],
     ['store', 'Store', 'المتجر', '<path d="M5 8h14l1 13H4zM9 8a3 3 0 0 1 6 0"/>', 'qaStore'],
     ['internet', 'ForFaits', 'العروض', '<path d="M7 4v16m-3-3 3 3 3-3M17 20V4m-3 3 3-3 3 3"/>', 'qaForfaits'],
-    ['tax', 'Tax', 'الضرائب', '<path d="M5 3h14v18H5zM8 7h8M8 12h1m6 0h1m-8 4h1m6 0h1"/>', 'qaTax'],
     ['spin', 'Spin', 'العجلة', '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/>']
   ];
 

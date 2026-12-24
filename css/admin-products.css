@@ -94,7 +94,7 @@ body.pm-lock { overflow: hidden; }
 
 .variant-list { display: flex; flex-direction: column; gap: 10px; margin: 10px 0; }
 .variant-row { padding: 10px; background: rgba(255, 255, 255, .03); border: 1px solid var(--line-soft); border-radius: 12px; }
-.variant-inputs { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.variant-inputs { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: center; }
 .variant-inputs input { width: 100%; }
 .variant-row .field-error { margin-top: 6px; }
 .variant-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }

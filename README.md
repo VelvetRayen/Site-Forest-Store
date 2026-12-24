@@ -5,7 +5,7 @@ Static storefront (HTML/CSS/JS) with an optional Express + MongoDB backend.
 ## Structure
 
 ```
-*.html            Pages (index, store, terms, review, faq, tax, internet, login, profile)
+*.html            Pages (index, store, terms, review, faq, internet, login, profile)
 css/              One stylesheet per page + cart.css (shopping cart)
 js/               Page scripts, auth.js, cart.js, config.js
 assets/img/       logo.png, baner.png

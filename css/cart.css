@@ -448,3 +448,107 @@ html.cart-open {
   .cart-actions { grid-template-columns: 1.4fr 1fr; }
   .cart-actions .cart-btn-primary { padding: 10px; }
 }
+
+.currency-menu {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.currency-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 42px;
+  padding: 0 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  color: #e5e7eb;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.currency-toggle:hover,
+.currency-menu.is-open .currency-toggle {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(38, 239, 0, 0.5);
+  color: #fff;
+  box-shadow: 0 0 15px rgba(0, 255, 82, 0.2);
+}
+
+.currency-toggle svg {
+  transition: transform 0.2s ease;
+}
+
+.currency-menu.is-open .currency-toggle svg {
+  transform: rotate(180deg);
+}
+
+.currency-list {
+  position: absolute;
+  top: calc(100% + 8px);
+  inset-inline-end: 0;
+  z-index: 1300;
+  min-width: 200px;
+  padding: 6px;
+  background: #0d120d;
+  border: 1px solid rgba(0, 255, 82, 0.3);
+  border-radius: 12px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px);
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s linear 0.18s;
+}
+
+.currency-menu.is-open .currency-list {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.currency-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  color: #d1d5db;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.currency-option:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+}
+
+.currency-option[aria-checked="true"] {
+  background: rgba(0, 255, 82, 0.12);
+  color: #00ff52;
+}
+
+.currency-option[aria-checked="true"]::after {
+  content: '✓';
+}
+
+@media (max-width: 430px) {
+  .currency-toggle { padding: 0 8px; gap: 4px; font-size: 12px; }
+  .currency-list { inset-inline-end: -48px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .currency-toggle svg,
+  .currency-list { transition: none; }
+}

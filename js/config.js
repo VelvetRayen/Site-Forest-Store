@@ -4,6 +4,7 @@ window.FOREST_CONFIG = {
   discordClientId: '1553131920823689226',
   oauthRedirectUri: '',
   googleClientId: '605091258305-pdq9v1nffkuheugd01qupmm6bta4tnsh.apps.googleusercontent.com', // Google OAuth Client ID (public value)
+  usdToTnd: 2.9,
   phone: '+216 27966681',
   whatsappNumber: '+21625310421'
 };

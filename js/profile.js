@@ -87,6 +87,22 @@ function closeInvoice() {
   document.body.style.overflow = '';
 }
 
+let ticketsShown = '';
+async function loadTickets() {
+  let res;
+  try { res = await Auth.request('/api/tickets/mine'); } catch (e) { return; }
+  if (!res.ok || !Array.isArray(res.data)) return;
+  const html = res.data.map(t => `<div class="tck">
+    <div class="tck-head"><b>${esc(t.subject)}</b><span class="badge ${t.status === 'Open' ? 'warn' : 'ok'}">${esc(t.status)}</span></div>
+    <small>${esc(t.ticketId)}</small>
+    <p>${esc(t.message)}</p>
+    ${(t.replies || []).map(r => `<div class="tck-reply"><small>Support · ${esc(new Date(r.date).toLocaleString())}</small><p>${esc(r.text)}</p></div>`).join('')}
+  </div>`).join('');
+  if (html === ticketsShown) return;
+  ticketsShown = html;
+  $('user-tickets').innerHTML = html;
+}
+
 async function submitTicket(e) {
   e.preventDefault();
   const subject = $('ticket-subject').value.trim(), message = $('ticket-message').value.trim();
@@ -99,6 +115,7 @@ async function submitTicket(e) {
     if (!res.ok) { toast(res.data.error || 'Your ticket could not be sent. Please try again.'); return; }
     toast(`Ticket ${res.data.ticket.ticketId} submitted successfully! We will contact you soon.`);
     $('support-ticket-form').reset();
+    loadTickets();
   } catch (err) {
     toast('Server unreachable. Your ticket was not sent, please try again in a moment.');
   } finally {
@@ -126,8 +143,10 @@ function init() {
     }
     orders = list; renderOrders();
   });
+  loadTickets();
   setInterval(async () => {
     if (document.hidden) return;
+    loadTickets();
     const list = await loadOrders();
     if (list) { orders = list; renderOrders(); }
   }, 30000);

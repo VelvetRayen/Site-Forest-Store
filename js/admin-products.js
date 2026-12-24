@@ -18,7 +18,7 @@
   var LIMITS = { title: 100, badge: 30, desc: 400, feature: 120, features: 8, image: 600, variants: 12 };
 
   var filters = { category: 'all', status: 'all' };
-  var FIELD_ORDER = ['title', 'id', 'category', 'badge', 'desc', 'features', 'image', 'icon', 'price'];
+  var FIELD_ORDER = ['title', 'id', 'category', 'badge', 'desc', 'features', 'image', 'icon', 'price', 'priceUsd'];
 
   function slugify(text) {
     return String(text || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
@@ -70,6 +70,17 @@
 
   function iconButton(name, label, onClick, extraClass) {
     return h('button', { type: 'button', class: 'icon-action' + (extraClass ? ' ' + extraClass : ''), title: label, 'aria-label': label, onclick: onClick }, [icon(name)]);
+  }
+
+  function usdError(usd, price) {
+    if (!usd) return '';
+    if (!PRICE_RE.test(usd) || currencyOf(usd) !== '$' || toMinor(usd) <= 0) return 'The $ price must look like $5.00.';
+    return currencyOf(price) === '$' ? 'Leave the $ price empty: the main price is already in $.' : '';
+  }
+
+  function autoUsd(price) {
+    var rate = (window.FOREST_CONFIG && window.FOREST_CONFIG.usdToTnd) || 2.9;
+    return currencyOf(price) === 'TND' && toMinor(price) > 0 ? 'Auto: $' + (Math.round(toMinor(price) / rate) / 100).toFixed(2) : '$ price (optional)';
   }
 
   function productsView() {
@@ -178,7 +189,7 @@
         ])
       ])]),
       h('td', { 'data-label': 'Category' }, [h('div', { text: categoryLabel(p.category) }), p.subCategory ? h('span', { class: 'muted', text: p.subCategory }) : null]),
-      h('td', { 'data-label': 'Price' }, [h('strong', { class: 'price-text', text: p.price })]),
+      h('td', { 'data-label': 'Price' }, [h('strong', { class: 'price-text', text: p.price }), p.priceUsd ? h('div', { class: 'muted', text: p.priceUsd }) : null]),
       h('td', { 'data-label': 'Status' }, [h('div', { class: 'status-cell' }, [stock, isHidden(p) ? h('span', { class: 'badge neutral', text: 'Hidden' }) : null])]),
       h('td', { 'data-label': 'Actions' }, [h('div', { class: 'actions' }, [
         editBtn,
@@ -216,8 +227,11 @@
       id: uniqueId(p.id + '-copy'), title: p.title + ' (copy)', category: p.category, subCategory: p.subCategory || '', badge: p.badge || '',
       desc: p.desc || '', icon: p.icon || 'box', image: p.image || '', features: (p.features || []).slice(), inStock: p.inStock, visible: false
     };
-    if (hasVariants) copy.variants = p.variants.map(function (v) { return { title: v.title, price: v.price, originalPrice: v.originalPrice || '' }; });
-    else copy.price = p.price;
+    if (hasVariants) copy.variants = p.variants.map(function (v) { return { title: v.title, price: v.price, priceUsd: v.priceUsd || '', originalPrice: v.originalPrice || '' }; });
+    else {
+      copy.price = p.price;
+      if (p.priceUsd) copy.priceUsd = p.priceUsd;
+    }
     A.api('/api/admin/products', 'POST', copy).then(function (created) {
       replaceProduct(created);
       A.refresh();
@@ -307,6 +321,11 @@
     variantMode.checked = hasVariants;
     var price = control('price', { placeholder: '$15.00 or 16 TND', inputmode: 'decimal' });
     price.value = hasVariants ? '' : (p.price || '');
+    var priceUsd = control('price-usd', { inputmode: 'decimal' });
+    priceUsd.value = hasVariants ? '' : (p.priceUsd || '');
+    function updateUsdHint() { priceUsd.setAttribute('placeholder', autoUsd(price.value)); }
+    updateUsdHint();
+    price.addEventListener('input', updateUsdHint);
     var variantList = h('div', { class: 'variant-list' });
     var variantNote = h('p', { class: 'field-error' });
     var variantSummary = h('p', { class: 'field-hint summary' });
@@ -315,6 +334,7 @@
     var visibleSwitch = switchRow('visible', 'Visible in store', 'Turn off to hide it without deleting', p.visible !== false);
 
     var priceField = field('price', 'Price', price, { required: true, hint: 'Use $ or TND, for example $15.00 or 16 TND.' });
+    var priceUsdField = field('priceUsd', 'Price in $', priceUsd, { hint: 'Optional. Leave empty to convert the TND price automatically.' });
     var variantBlock = h('div', { class: 'variants-block' }, [
       h('p', { class: 'field-hint', text: 'Each variant is a pack customers can choose. The store card shows the cheapest one as "From …". Use one currency per product.' }),
       variantList, variantNote,
@@ -325,16 +345,20 @@
     ]);
 
     function addVariant(v) {
-      v = v || { title: '', price: '', originalPrice: '' };
+      v = v || { title: '', price: '', priceUsd: '', originalPrice: '' };
       var n = variantSeq++;
-      var r = { touched: false, title: control('vt' + n, { placeholder: 'e.g. 1 month', 'aria-label': 'Variant name' }), price: control('vp' + n, { placeholder: '16 TND', 'aria-label': 'Variant price' }), old: control('vo' + n, { placeholder: 'Old price (optional)', 'aria-label': 'Original price' }) };
+      var r = { touched: false, title: control('vt' + n, { placeholder: 'e.g. 1 month', 'aria-label': 'Variant name' }), price: control('vp' + n, { placeholder: '16 TND', 'aria-label': 'Variant price' }), old: control('vo' + n, { placeholder: 'Old price (optional)', 'aria-label': 'Original price' }), usd: control('vu' + n, { 'aria-label': 'Variant price in $' }) };
       r.title.value = v.title; r.price.value = v.price; r.old.value = v.originalPrice || '';
+      r.usd.value = v.priceUsd || '';
+      var usdHint = function () { r.usd.setAttribute('placeholder', autoUsd(r.price.value)); };
+      usdHint();
+      r.price.addEventListener('input', usdHint);
       r.error = h('p', { class: 'field-error' });
       var removeBtn = h('button', { type: 'button', class: 'icon-action danger', title: 'Remove variant', 'aria-label': 'Remove variant', onclick: function () {
         variantRows = variantRows.filter(function (x) { return x !== r; }); r.node.remove(); updateVariantsUi();
       } }, [icon('trash')]);
-      r.node = h('div', { class: 'variant-row' }, [h('div', { class: 'variant-inputs' }, [r.title, r.price, r.old, removeBtn]), r.error]);
-      [r.title, r.price, r.old].forEach(function (el) { el.addEventListener('input', function () { r.touched = true; updateVariantsUi(); }); });
+      r.node = h('div', { class: 'variant-row' }, [h('div', { class: 'variant-inputs' }, [r.title, r.price, r.old, r.usd, removeBtn]), r.error]);
+      [r.title, r.price, r.old, r.usd].forEach(function (el) { el.addEventListener('input', function () { r.touched = true; updateVariantsUi(); }); });
       variantRows.push(r);
       variantList.appendChild(r.node);
     }
@@ -346,7 +370,7 @@
       h('label', { for: singleMode.id }, [singleMode, h('span', { text: 'Single price' })]),
       h('label', { for: variantMode.id }, [variantMode, h('span', { text: 'Variants' })])
     ])]);
-    var priceWrap = h('div', { class: 'wide' }, [priceField]);
+    var priceWrap = h('div', { class: 'wide fgrid' }, [priceField, priceUsdField]);
     var variantWrap = h('div', { class: 'wide' }, [variantBlock]);
 
     var subField = field('subCategory', 'Sub-category', sub);
@@ -389,8 +413,8 @@
         title: text(title), id: text(id).toLowerCase(), category: category.value, subCategory: category.value === 'discord' ? sub.value : '',
         badge: text(badge), desc: text(desc),
         features: features.value.split('\n').map(function (l) { return l.replace(/\s+/g, ' ').trim(); }).filter(Boolean),
-        image: text(image), icon: text(iconInput), mode: mode(), price: text(price),
-        variants: variantRows.map(function (r) { return { title: text(r.title), price: text(r.price), originalPrice: text(r.old) }; }),
+        image: text(image), icon: text(iconInput), mode: mode(), price: text(price), priceUsd: text(priceUsd),
+        variants: variantRows.map(function (r) { return { title: text(r.title), price: text(r.price), originalPrice: text(r.old), priceUsd: text(r.usd) }; }),
         inStock: stockSwitch.input.checked, visible: visibleSwitch.input.checked
       };
     }
@@ -415,6 +439,7 @@
         if (!v.price) e.price = 'Enter a price.';
         else if (!PRICE_RE.test(v.price)) e.price = 'Use a format like $15.00 or 16 TND.';
         else if (toMinor(v.price) <= 0) e.price = 'The price must be greater than zero.';
+        e.priceUsd = usdError(v.priceUsd, v.price);
       } else {
         e.rows = [];
         var titles = {}, currencies = {};
@@ -426,6 +451,7 @@
           else if (titles[r.title.toLowerCase()]) msg = 'Two variants share the name "' + r.title + '".';
           else if (!PRICE_RE.test(r.price) || toMinor(r.price) <= 0) msg = 'Enter a price like $15.00 or 16 TND.';
           else if (r.originalPrice && (!PRICE_RE.test(r.originalPrice) || toMinor(r.originalPrice) <= 0)) msg = 'The old price must look like $20.00 or 20 TND.';
+          else msg = usdError(r.priceUsd, r.price);
           if (r.title) titles[r.title.toLowerCase()] = true;
           if (PRICE_RE.test(r.price) && toMinor(r.price) > 0) currencies[currencyOf(r.price)] = true;
           e.rows.push(msg);
@@ -497,8 +523,11 @@
         features: v.features, inStock: v.inStock, visible: v.visible
       };
       if (isNew) body.id = v.id;
-      if (v.mode === 'single') body.price = v.price;
-      else body.variants = v.variants.map(function (r) { var out = { title: r.title, price: r.price }; if (r.originalPrice) out.originalPrice = r.originalPrice; return out; });
+      if (v.mode === 'single') {
+        body.price = v.price;
+        if (v.priceUsd) body.priceUsd = v.priceUsd;
+      }
+      else body.variants = v.variants.map(function (r) { var out = { title: r.title, price: r.price }; if (r.originalPrice) out.originalPrice = r.originalPrice; if (r.priceUsd) out.priceUsd = r.priceUsd; return out; });
       return body;
     }
 

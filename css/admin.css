@@ -275,3 +275,10 @@ td .badge + .btn { margin-left: 8px; }
 @media (prefers-reduced-motion: reduce) {
   .sidebar, .stat, .qa, .btn, #toast, .chart-bar { transition: none; }
 }
+
+.thread { display: flex; flex-direction: column; gap: 10px; max-height: 45vh; margin: 12px 0; overflow-y: auto; }
+.msg { max-width: 85%; padding: 10px 14px; background: rgba(255, 255, 255, .04); border: 1px solid var(--line-soft); border-radius: 12px; }
+.msg.mine { align-self: flex-end; background: rgba(var(--accent-rgb), .1); border-color: rgba(var(--accent-rgb), .3); }
+.msg p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg span { font-size: 12px; }
+.dlg textarea { width: 100%; resize: vertical; }

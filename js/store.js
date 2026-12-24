@@ -134,12 +134,16 @@ function productCard(p) {
       <div class="p-footer">
         <div class="p-price">
           <span class="p-from">${isStartingPrice(p) ? 'Starting from' : 'Price'}</span>
-          <span class="p-amount">${esc(priceOnly(p.price))}</span>
+          <span class="p-amount">${esc(shownPrice(priceOnly(p.price), priceOnly(p.priceUsd)))}</span>
         </div>
         ${action}
       </div>
     </article>
   `;
+}
+
+function shownPrice(text, usdText) {
+  return typeof Currency === 'undefined' ? text : Currency.label(text, usdText);
 }
 
 const SECTIONS = [['discord', 'Discord'], ['gaming', 'Gaming & Top-Ups'], ['subs', 'Subscriptions'], ['media', 'Social Media'], ['app', 'Recharge App']];
@@ -257,7 +261,7 @@ function showDetails(productId) {
         <h3 id="details-title" style="color:#fff; margin:0 0 10px;">${esc(p.title)}</h3>
         <p style="color:#9ca3af; font-size:14px; line-height:1.7;">${esc(p.desc)}</p>
         <ul class="details-list">${features}</ul>
-        <p style="color:var(--green-a); font-weight:900; font-size:20px;">${esc(p.price)}</p>
+        <p style="color:var(--green-a); font-weight:900; font-size:20px;">${esc(shownPrice(p.price, p.priceUsd))}</p>
         <div style="display:flex; gap:10px;">
           ${canBuy ? `<button type="button" class="btn-primary details-action" data-buy>${esc(label('addToCart'))}</button>` : ''}
           <button type="button" class="details-action details-close" data-close>Close</button>
@@ -281,6 +285,7 @@ function showDetails(productId) {
 }
 
 window.addEventListener('storage', (e) => { if (e.key === 'forest_lang') renderProducts(); });
+if (window.Currency) Currency.subscribe(renderProducts);
 
 document.getElementById('products-grid').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-action]');
@@ -438,7 +443,7 @@ function openOrderModal(productId, options) {
   document.getElementById('add-to-cart-btn').style.display = 'flex';
 
   document.getElementById('modal-product-title').textContent = product.title;
-  document.getElementById('modal-product-price').textContent = product.price;
+  document.getElementById('modal-product-price').textContent = shownPrice(product.price, product.priceUsd);
   document.getElementById('modal-product-img').src = safeUrl(product.image);
 
   const variantsContainer = document.getElementById('variants-container');
@@ -452,10 +457,10 @@ function openOrderModal(productId, options) {
           <input type="radio" name="product_variant" value="${esc(v.title)}" data-index="${index}" ${index === 0 ? 'checked' : ''} style="accent-color:var(--green-a);" />
           <span style="font-size:13px; color:#fff; font-weight:700;">${esc(v.title)}</span>
         </div>
-        <span style="font-size:13px; color:var(--green-a); font-weight:800;">${esc(v.price)}</span>
+        <span style="font-size:13px; color:var(--green-a); font-weight:800;">${esc(shownPrice(v.price, v.priceUsd))}</span>
       </label>
     `).join('');
-    document.getElementById('modal-product-price').textContent = product.variants[0].price;
+    document.getElementById('modal-product-price').textContent = shownPrice(product.variants[0].price, product.variants[0].priceUsd);
   } else {
     variantsContainer.style.display = 'none';
     variantsOptions.innerHTML = '';
@@ -512,7 +517,7 @@ function openCartCheckout() {
     name.textContent = `${i.qty}× ${i.title}${i.variant ? ' (' + i.variant + ')' : ''}${note}`;
     const price = document.createElement('span');
     price.style.cssText = 'color:var(--green-a); font-weight:800; white-space:nowrap;';
-    price.textContent = Cart.formatAmount(i.amount * i.qty, i.currency);
+    price.textContent = Cart.shown(i.amount, i.currency, i.qty, i.usd);
     row.appendChild(name);
     row.appendChild(price);
     summary.appendChild(row);
@@ -547,7 +552,7 @@ async function applyCoupon() {
   if (!code || !requireLogin()) return;
   let res;
   try {
-    res = await Auth.request('/api/coupons/check', { method: 'POST', timeoutMs: 60000, body: { code, items: selectedItems() } });
+    res = await Auth.request('/api/coupons/check', { method: 'POST', timeoutMs: 60000, body: { code, items: selectedItems(), currency: orderCurrency() } });
   } catch (err) {
     return resetCoupon('No response from the server, try again.', true);
   }
@@ -565,15 +570,15 @@ document.getElementById('coupon-code').addEventListener('keydown', e => {
   if (e.key === 'Enter') { e.preventDefault(); applyCoupon(); }
 });
 
-function updateVariantPrice(price) {
-  document.getElementById('modal-product-price').textContent = price;
+function updateVariantPrice(price, priceUsd) {
+  document.getElementById('modal-product-price').textContent = shownPrice(price, priceUsd);
 }
 
 document.getElementById('variants-options').addEventListener('change', (e) => {
   const radio = e.target.closest('input[name="product_variant"]');
   if (!radio || !currentSelectedProduct || !currentSelectedProduct.variants) return;
   const variant = currentSelectedProduct.variants[Number(radio.dataset.index)];
-  if (variant) updateVariantPrice(variant.price);
+  if (variant) updateVariantPrice(variant.price, variant.priceUsd);
   if (appliedCoupon) applyCoupon();
 });
 
@@ -611,6 +616,10 @@ modal.addEventListener('click', (e) => {
 
 const INVOICES_KEY = 'forest_invoices';
 const INVOICE_LINES_Y = [384, 353, 322];
+
+function orderCurrency() {
+  return window.Currency ? Currency.code() : '';
+}
 
 function selectedItems() {
   if (checkoutMode === 'cart') {
@@ -744,14 +753,14 @@ async function handleOrderSubmit(e) {
   };
   const items = selectedItems();
   const coupon = document.getElementById('coupon-code').value.trim().toUpperCase();
-  const idempotencyKey = checkoutKeyFor(items, payment + '|' + coupon);
+  const idempotencyKey = checkoutKeyFor(items, payment + '|' + coupon + '|' + orderCurrency());
 
   if (submitBtn) submitBtn.disabled = true;
   showToast('Processing...', 'Sending your order...');
 
   let res;
   try {
-    res = await Auth.request('/api/orders', { method: 'POST', timeoutMs: 60000, body: { items, payment, customer, coupon, idempotencyKey } });
+    res = await Auth.request('/api/orders', { method: 'POST', timeoutMs: 60000, body: { items, payment, customer, coupon, idempotencyKey, currency: orderCurrency() } });
   } catch (err) {
     if (submitBtn) submitBtn.disabled = false;
     showToast('No response from the server', 'Your order may already have been received. Press "Continue order" again: it will not create a duplicate.');

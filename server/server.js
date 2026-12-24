@@ -7,7 +7,7 @@ const jwt = require('jsonwebtoken');
 const { sendOrderNotification, sendTicketNotification, sendOfferNotification, isValidWebhookUrl, createRateLimiter } = require('./webhook');
 const { applyDiscount } = require('./coupons');
 const { buildStats, sumTotals } = require('./stats');
-const { computeOrder, isValidPriceLabel, startingPrice, withStartingPrice, validateProduct, prepareProduct } = require('./pricing');
+const { computeOrder, isValidPriceLabel, startingPrice, startingUsd, withStartingPrice, validateProduct, prepareProduct } = require('./pricing');
 const CATALOG = require('./catalog.json');
 const DEFAULT_REVIEWS = require('./default-reviews.json');
 
@@ -66,8 +66,8 @@ const discordOnly = (id, value) => isGoogleId(id) ? '' : value;
 const Product = mongoose.model('Product', new mongoose.Schema({
   id: { type: String, unique: true, required: true },
   title: String, category: String, subCategory: String, price: String, badge: String,
-  inStock: Boolean, visible: { type: Boolean, default: true }, image: String, icon: String, desc: String, features: [String],
-  variants: [{ title: String, price: String, originalPrice: String }]
+  priceUsd: String, inStock: Boolean, visible: { type: Boolean, default: true }, image: String, icon: String, desc: String, features: [String],
+  variants: [{ title: String, price: String, priceUsd: String, originalPrice: String }]
 }));
 
 const User = mongoose.model('User', new mongoose.Schema({
@@ -104,6 +104,7 @@ const Ticket = mongoose.model('Ticket', new mongoose.Schema({
   userId: { type: String, index: true, required: true },
   username: String, discordId: String, email: String,
   subject: String, message: String,
+  replies: [{ text: String, date: { type: Date, default: Date.now } }],
   status: { type: String, enum: ['Open', 'Closed'], default: 'Open' },
   notified: { type: Boolean, default: false },
   notifying: { type: Boolean, default: false },
@@ -295,7 +296,8 @@ function publicOrder(o) {
 
 const ticketJson = t => ({
   ticketId: t.ticketId, username: t.username, discordId: t.discordId, email: t.email, subject: t.subject,
-  message: t.message, status: t.status, date: t.createdAt, notified: t.notified
+  message: t.message, status: t.status, date: t.createdAt, notified: t.notified,
+  replies: (t.replies || []).map(r => ({ text: r.text, date: r.date }))
 });
 
 const reviewJson = r => ({
@@ -474,7 +476,7 @@ app.put('/api/admin/products/:id', requireAdminAuth, wrap(async (req, res) => {
   if (!existing) return res.status(404).json({ error: 'Product not found' });
   const { product, error } = prepareProduct(req.body, req.params.id);
   if (error) return res.status(400).json({ error });
-  existing.set(product);
+  existing.set(Object.assign({ priceUsd: '' }, product));
   await existing.save();
   audit(req, 'product_update', existing.id, existing.title);
   res.json(productJson(existing));
@@ -499,6 +501,7 @@ app.patch('/api/admin/products/:id', requireAdminAuth, wrap(async (req, res) => 
   if (body.price !== undefined) {
     if (!isValidPriceLabel(body.price)) return res.status(400).json({ error: 'Invalid price. Use formats like $15.00 or 16 TND' });
     product.price = body.price.trim();
+    product.priceUsd = '';
   }
   if (body.inStock !== undefined) {
     if (typeof body.inStock !== 'boolean') return res.status(400).json({ error: 'inStock must be true or false' });
@@ -514,6 +517,7 @@ app.patch('/api/admin/products/:id', requireAdminAuth, wrap(async (req, res) => 
       const v = product.variants.find(x => x.title === (edit && edit.title));
       if (!v) return res.status(400).json({ error: 'Unknown variant: ' + clean(edit && edit.title, 60) });
       if (!isValidPriceLabel(edit.price)) return res.status(400).json({ error: 'Invalid price for variant ' + v.title });
+      if (v.price !== edit.price.trim()) v.priceUsd = '';
       v.price = edit.price.trim();
       if (edit.originalPrice !== undefined) {
         if (edit.originalPrice && !isValidPriceLabel(edit.originalPrice)) return res.status(400).json({ error: 'Invalid original price for variant ' + v.title });
@@ -521,7 +525,10 @@ app.patch('/api/admin/products/:id', requireAdminAuth, wrap(async (req, res) => 
       }
     }
   }
-  if (hasVariants) product.price = startingPrice(product.variants.map(v => ({ price: v.price }))) || product.price;
+  if (hasVariants) {
+    product.price = startingPrice(product.variants.map(v => ({ price: v.price }))) || product.price;
+    product.priceUsd = startingUsd(product.variants);
+  }
   await product.save();
   audit(req, 'product_edit', product.id, JSON.stringify(body));
   res.json(productJson(product));
@@ -554,7 +561,7 @@ function prepareHot(body) {
 
 async function withOfferPrices(products) {
   const offers = new Map((await readHot()).items.filter(i => i.active && i.price).map(i => [i.productId, i.price]));
-  return products.map(p => offers.has(p.id) && !(p.variants && p.variants.length) ? Object.assign({}, p, { price: offers.get(p.id) }) : p);
+  return products.map(p => offers.has(p.id) && !(p.variants && p.variants.length) ? Object.assign({}, p, { price: offers.get(p.id), priceUsd: '' }) : p);
 }
 
 app.get('/api/hot-offers', wrap(async (req, res) => {
@@ -568,7 +575,7 @@ async function publicOffers(items) {
   const byId = new Map(products.map(p => [p.id, withStartingPrice(p)]));
   return active.filter(i => byId.has(i.productId)).map(i => {
     const p = byId.get(i.productId);
-    return { productId: p.id, title: p.title, image: p.image || '', label: i.label || p.badge || 'HOT', price: i.price || p.price };
+    return { productId: p.id, title: p.title, image: p.image || '', label: i.label || p.badge || 'HOT', price: i.price || p.price, priceUsd: i.price ? '' : p.priceUsd || '' };
   });
 }
 
@@ -620,7 +627,7 @@ app.post('/api/orders', orderLimiter, requireUser, wrap(async (req, res) => {
   if (!PAYMENTS.includes(body.payment)) return res.status(400).json({ error: 'Invalid payment method' });
 
   const catalog = await withOfferPrices(await Product.find({ visible: { $ne: false } }).lean());
-  const computed = computeOrder(Array.isArray(body.items) ? body.items.map(i => ({ id: i && i.id, variant: i && i.variant, qty: i && i.qty })) : null, catalog);
+  const computed = computeOrder(Array.isArray(body.items) ? body.items.map(i => ({ id: i && i.id, variant: i && i.variant, qty: i && i.qty })) : null, catalog, body.currency);
   if (computed.error) return res.status(400).json({ error: computed.error });
 
   const c = body.customer && typeof body.customer === 'object' ? body.customer : {};
@@ -782,8 +789,8 @@ app.delete('/api/admin/reviews/:id', requireAdminAuth, wrap(async (req, res) => 
 /* ---------- spin & win ---------- */
 const coupons = require('./coupons').register(app, {
   mongoose, requireUser, requireAdminAuth, wrap, audit,
-  priceItems: async items => computeOrder(Array.isArray(items) ? items.map(i => ({ id: i && i.id, variant: i && i.variant, qty: i && i.qty })) : null,
-    await withOfferPrices(await Product.find({ visible: { $ne: false } }).lean()))
+  priceItems: async (items, currency) => computeOrder(Array.isArray(items) ? items.map(i => ({ id: i && i.id, variant: i && i.variant, qty: i && i.qty })) : null,
+    await withOfferPrices(await Product.find({ visible: { $ne: false } }).lean()), currency)
 });
 require('./spin').register(app, { coupons, mongoose, Meta, requireUser, requireAdminAuth, wrap, audit, webhookUrl: process.env.DISCORD_SPIN_WEBHOOK_URL || DISCORD_WEBHOOK_URL });
 
@@ -814,6 +821,20 @@ app.post('/api/tickets', ticketLimiter, requireUser, wrap(async (req, res) => {
   if (!ticket) return res.status(500).json({ error: 'Could not create the ticket, please try again' });
   res.status(201).json({ ok: true, ticket: { ticketId: ticket.ticketId, status: ticket.status, date: ticket.createdAt } });
   notifyTicket(ticket).catch(err => console.error('notify error:', err.message));
+}));
+
+app.get('/api/tickets/mine', requireUser, wrap(async (req, res) => {
+  const tickets = await Ticket.find({ userId: req.user.discordId }).sort({ createdAt: -1 }).limit(20).lean();
+  res.json(tickets.map(ticketJson));
+}));
+
+app.post('/api/admin/tickets/:ticketId/replies', requireAdminAuth, wrap(async (req, res) => {
+  const text = cleanMultiline(req.body && req.body.message, 1000);
+  if (!text) return res.status(400).json({ error: 'Please write a reply' });
+  const ticket = await Ticket.findOneAndUpdate({ ticketId: req.params.ticketId }, { $push: { replies: { text } } }, { new: true });
+  if (!ticket) return res.status(404).json({ error: 'Ticket not found' });
+  audit(req, 'ticket_reply', ticket.ticketId, '');
+  res.status(201).json(ticketJson(ticket));
 }));
 
 app.get('/api/admin/tickets', requireAdminAuth, wrap(async (req, res) => {

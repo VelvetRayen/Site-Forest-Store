@@ -97,7 +97,12 @@
     return out;
   }
 
+  function shown(amount, currency, qty, usd) {
+    return window.Currency ? window.Currency.money(amount, currency, qty, usd) : formatAmount(amount * (qty || 1), currency);
+  }
+
   function totalLabel(list) {
+    if (window.Currency) return window.Currency.total(list || items);
     var sums = totals(list);
     var keys = Object.keys(sums);
     if (!keys.length) return formatAmount(0, '$');
@@ -108,6 +113,7 @@
     if (!product || !product.id) return;
     var label = variant ? variant.price : product.price;
     var parsed = parsePrice(label);
+    var usd = parsePrice((variant || product).priceUsd).amount;
     var key = product.id + '|' + (variant ? variant.title : '');
     var found = items.filter(function (i) { return i.key === key; })[0];
     if (found) {
@@ -121,6 +127,7 @@
         price: formatAmount(parsed.amount, parsed.currency),
         amount: parsed.amount,
         currency: parsed.currency,
+        usd: usd,
         image: product.image || '',
         qty: 1
       });
@@ -160,7 +167,9 @@
         if (!variant) { changed = true; removed.push(label); return false; }
       }
       var parsed = parsePrice(variant ? variant.price : product.price);
-      if (parsed.amount !== item.amount || parsed.currency !== item.currency) {
+      var usd = parsePrice((variant || product).priceUsd).amount;
+      if (parsed.amount !== item.amount || parsed.currency !== item.currency || usd !== (item.usd || 0)) {
+        item.usd = usd;
         item.amount = parsed.amount;
         item.currency = parsed.currency;
         item.price = formatAmount(parsed.amount, parsed.currency);
@@ -238,7 +247,7 @@
     var info = el('div', 'cart-item-info');
     info.appendChild(el('span', 'cart-item-title', item.title));
     if (item.variant) info.appendChild(el('span', 'cart-item-variant', item.variant));
-    info.appendChild(el('span', 'cart-item-variant', formatAmount(item.amount, item.currency) + ' ' + t('each')));
+    info.appendChild(el('span', 'cart-item-variant', shown(item.amount, item.currency, 1, item.usd) + ' ' + t('each')));
 
     function button(className, action, label, icon, onClick) {
       var btn = iconButton(className, label + ': ' + item.title, icon, onClick);
@@ -259,7 +268,7 @@
     row.appendChild(info);
     row.appendChild(button('cart-remove-btn', 'del', t('remove'), ICONS.trash, function () { remove(item.key); }));
     row.appendChild(qty);
-    row.appendChild(el('strong', 'cart-item-price', formatAmount(item.amount * item.qty, item.currency)));
+    row.appendChild(el('strong', 'cart-item-price', shown(item.amount, item.currency, item.qty, item.usd)));
     return row;
   }
 
@@ -467,6 +476,12 @@
   function init() {
     els = mountDrawer();
     els.navButtons = mountNav();
+    if (window.Currency) {
+      els.navButtons.forEach(function (btn) {
+        if (!btn.classList.contains('cart-nav-floating')) btn.after(window.Currency.createMenu());
+      });
+      window.Currency.subscribe(render);
+    }
     els.badges = els.navButtons.map(function (b) { return b.querySelector('.cart-badge'); });
     render();
     refreshFromCatalog();
@@ -484,6 +499,7 @@
     totalLabel: totalLabel,
     parsePrice: parsePrice,
     formatAmount: formatAmount,
+    shown: shown,
     subscribe: function (fn) { listeners.push(fn); },
     open: open,
     close: close,

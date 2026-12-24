@@ -29,10 +29,6 @@
   to = "/terms.html"
   status = 200
 [[redirects]]
-  from = "/tax"
-  to = "/tax.html"
-  status = 200
-[[redirects]]
   from = "/internet"
   to = "/internet.html"
   status = 200

@@ -260,11 +260,8 @@ footer { border-top: 1px solid rgba(0, 255, 82, 0.15); padding: 64px 0 32px; col
 
 @media(max-width: 480px) { .inv-grid { grid-template-columns: 1fr; } .invoice-card { padding: 22px 18px; } }
 
-.discord-fab { position: fixed; right: 20px; bottom: 20px; z-index: 900; display: flex; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 999px; background: var(--discord-blurple); color: #fff; font-weight: 800; font-size: 14px; box-shadow: 0 0 22px var(--discord-glow); transition: transform .2s; }
 
-.discord-fab:hover { transform: translateY(-3px); }
 
-@media(max-width: 480px) { .discord-fab span { display: none; } .discord-fab { padding: 14px; } }
 
 @media (max-width: 991px) {
   .profile-top { grid-template-columns: 1fr; }
@@ -298,3 +295,10 @@ footer { border-top: 1px solid rgba(0, 255, 82, 0.15); padding: 64px 0 32px; col
 .trk-step { flex: 1; text-align: center; padding: 8px 6px; border-radius: 10px; font-size: 12px; font-weight: 800; color: var(--text-muted); border: 1px solid rgba(255,255,255,.1); }
 .trk-step.on { color: var(--green-a); background: rgba(0,255,82,.1); border-color: rgba(0,255,82,.35); }
 .trk-step.bad { color: #ff453a; background: rgba(255,69,58,.1); border-color: rgba(255,69,58,.35); }
+
+#user-tickets { display: flex; flex-direction: column; gap: 10px; max-height: 360px; margin-top: 16px; overflow-y: auto; }
+.tck { padding: 12px 14px; background: rgba(255,255,255,.03); border: 1px solid var(--card-border); border-radius: 10px; font-size: 13px; }
+.tck-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.tck small { color: var(--text-muted); }
+.tck p { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tck-reply { margin-top: 10px; padding: 10px 12px; background: rgba(0,255,82,.08); border: 1px solid rgba(0,255,82,.25); border-radius: 8px; }

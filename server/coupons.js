@@ -58,7 +58,7 @@ function register(app, { mongoose, requireUser, requireAdminAuth, wrap, audit, p
   app.post('/api/coupons/check', createRateLimiter({ windowMs: 10 * 60 * 1000, max: 40 }), requireUser, wrap(async (req, res) => {
     const { coupon, error } = await usable(clean(req.body && req.body.code), req.user.discordId);
     if (error) return res.status(400).json({ error });
-    const computed = await priceItems(req.body.items);
+    const computed = await priceItems(req.body.items, req.body.currency);
     if (computed.error) return res.status(400).json({ error: computed.error });
     res.json({ code: coupon.code, percent: coupon.percent, subtotal: computed.total, total: applyDiscount(computed.total, coupon.percent) });
   }));

@@ -156,7 +156,8 @@ function hotRow(o) {
   from.setAttribute('data-i18n', 'hotFrom');
   from.textContent = translations[currentLang].hotFrom;
   const amount = document.createElement('b');
-  amount.textContent = String(o.price).replace(/^from\s+/i, '');
+  const base = String(o.price).replace(/^from\s+/i, '');
+  amount.textContent = window.Currency ? Currency.label(base, o.priceUsd && o.priceUsd.replace(/^from\s+/i, '')) : base;
   price.append(from, amount);
   const flame = document.createElement('i');
   flame.className = 'hot-flame';
@@ -184,6 +185,7 @@ async function loadHotOffers() {
   } catch (e) {}
 }
 
+if (window.Currency) Currency.subscribe(renderHotOffers);
 loadHotOffers();
 setInterval(() => { if (!document.hidden) loadHotOffers(); }, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) loadHotOffers(); });

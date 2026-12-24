@@ -2,6 +2,7 @@
 // All money is handled as integer "minor units" (1/100 of a currency unit) to avoid floating-point drift.
 const MAX_ITEMS = 25;
 const MAX_QTY = 99;
+const USD_TO_TND = 2.9;
 const CATEGORIES = ['discord', 'gaming', 'media', 'subs', 'app'];
 const PRICE_PATTERN = /^(?:From\s+)?(?:\$\s?\d+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?\s?TND)$/i;
 const FROM_PATTERN = /^\s*from\s/i;
@@ -29,6 +30,11 @@ function formatMinor(minor, currency) {
   return currency ? text + ' ' + currency : text;
 }
 
+function convertMinor(minor, from, to) {
+  if (!from || (to !== '$' && to !== 'TND') || from === to) return { minor, currency: from };
+  return { minor: to === 'TND' ? Math.round(minor * USD_TO_TND / 50) * 50 : Math.round(minor / USD_TO_TND), currency: to };
+}
+
 function formatAmount(amount, currency) {
   return formatMinor(Math.round(amount * 100), currency);
 }
@@ -50,10 +56,24 @@ function startingPrice(variants) {
   return min === max && parsed.length === 1 ? label : 'From ' + label;
 }
 
+function startingUsd(variants) {
+  if (!Array.isArray(variants) || !variants.some(v => v.priceUsd)) return '';
+  return startingPrice(variants.map(v => {
+    if (v.priceUsd) return { price: v.priceUsd };
+    const parsed = parsePrice(v.price);
+    const usd = convertMinor(parsed.minor, parsed.currency, '$');
+    return { price: formatMinor(usd.minor, usd.currency) };
+  })) || '';
+}
+
+function validUsd(usd, price) {
+  return !usd || (isValidPriceLabel(usd) && parsePrice(usd).currency === '$' && parsePrice(price).currency === 'TND');
+}
+
 function withStartingPrice(product) {
   if (!product) return product;
   const derived = startingPrice(product.variants);
-  return derived ? Object.assign({}, product, { price: derived }) : product;
+  return derived ? Object.assign({}, product, { price: derived, priceUsd: startingUsd(product.variants) }) : product;
 }
 
 // "From $3.00" with no variants: the listed price is only the minimum.
@@ -63,7 +83,7 @@ function needsPackSelection(product) {
 }
 
 // requested: [{ id, variant, qty }], catalog: array of products (plain objects)
-function computeOrder(requested, catalog) {
+function computeOrder(requested, catalog, target) {
   if (!Array.isArray(requested) || requested.length < 1 || requested.length > MAX_ITEMS) {
     return { error: 'items must contain between 1 and ' + MAX_ITEMS + ' entries' };
   }
@@ -79,6 +99,7 @@ function computeOrder(requested, catalog) {
     if (!product.inStock) return { error: product.title + ' is out of stock' };
 
     let label = product.price;
+    let usdLabel = product.priceUsd;
     // "From" price without packs: order it at that price, and say so on the order.
     let variantTitle = needsPackSelection(product) ? 'Starting price, to be confirmed' : '';
     const variants = product.variants || [];
@@ -86,9 +107,11 @@ function computeOrder(requested, catalog) {
       const v = variants.find(x => x.title === raw.variant);
       if (!v) return { error: 'Please choose a valid option for ' + product.title };
       label = v.price;
+      usdLabel = v.priceUsd;
       variantTitle = v.title;
     }
-    const { minor, currency } = parsePrice(label);
+    const parsed = parsePrice(target === '$' && usdLabel ? usdLabel : label);
+    const { minor, currency } = convertMinor(parsed.minor, parsed.currency, target);
     if (!(minor > 0)) return { error: 'Price unavailable for ' + product.title };
 
     items.push({
@@ -128,10 +151,12 @@ function validateProduct(p) {
       if (!v || !str(v.title, 100) || !v.title.trim() || seen.has(v.title)) return label + ': invalid or duplicate variant title';
       seen.add(v.title);
       if (!isValidPriceLabel(v.price)) return label + ': invalid price for variant ' + v.title;
+      if (!validUsd(v.priceUsd, v.price)) return label + ': invalid $ price for variant ' + v.title;
       if (v.originalPrice && !isValidPriceLabel(v.originalPrice)) return label + ': invalid original price for variant ' + v.title;
     }
   }
   if (!isValidPriceLabel(p.price)) return label + ': invalid price';
+  if (!validUsd(p.priceUsd, p.price)) return label + ': invalid $ price';
   return null;
 }
 
@@ -147,9 +172,11 @@ function normalizeProduct(input, id) {
   const variants = Array.isArray(src.variants) ? src.variants.map(v => {
     const out = { title: text(v && v.title), price: text(v && v.price) };
     if (v && v.originalPrice) out.originalPrice = text(v.originalPrice);
+    if (v && v.priceUsd) out.priceUsd = text(v.priceUsd);
     return out;
   }) : [];
-  return {
+  const priceUsd = variants.length ? startingUsd(variants) : text(src.priceUsd);
+  return Object.assign(priceUsd ? { priceUsd } : {}, {
     id: id || (typeof src.id === 'string' && src.id.trim() ? src.id.trim().toLowerCase() : slugify(src.title)),
     title: text(src.title),
     category: text(src.category),
@@ -163,7 +190,7 @@ function normalizeProduct(input, id) {
     inStock: src.inStock === undefined ? true : src.inStock,
     visible: src.visible === undefined ? true : src.visible,
     variants
-  };
+  });
 }
 
 // normalize + validate; a "From" price with no variants is rejected because it could not be ordered.
@@ -176,5 +203,5 @@ function prepareProduct(input, id) {
 
 module.exports = {
   parsePrice, formatAmount, formatMinor, isValidPriceLabel, startingPrice, withStartingPrice,
-  needsPackSelection, computeOrder, validateProduct, slugify, normalizeProduct, prepareProduct, CATEGORIES, MAX_ITEMS, MAX_QTY
+  needsPackSelection, computeOrder, startingUsd, validateProduct, slugify, normalizeProduct, prepareProduct, CATEGORIES, MAX_ITEMS, MAX_QTY
 };

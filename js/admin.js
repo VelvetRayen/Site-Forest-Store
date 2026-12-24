@@ -670,10 +670,52 @@
         h('td', {}, [h('strong', { text: t.ticketId }), h('div', { class: 'muted', text: new Date(t.date).toLocaleString() })]),
         h('td', {}, [h('div', { text: t.username || '-' }), h('div', { class: 'muted', text: [t.discordId, t.email].filter(Boolean).join(' · ') })]),
         h('td', {}, [h('strong', { text: t.subject }), h('div', { class: 'muted', style: 'white-space:pre-wrap', text: t.message })]),
-        h('td', {}, [select])
+        h('td', {}, [select]),
+        h('td', {}, [h('button', { type: 'button', class: 'btn', text: 'Open', onclick: function () { openTicket(t); } })])
       ]);
     });
-    return h('div', {}, [toolbar(plural(rows.length, 'ticket'), []), table(['Ticket', 'Customer', 'Subject / message', 'Status'], rows)]);
+    return h('div', {}, [toolbar(plural(rows.length, 'ticket'), []), table(['Ticket', 'Customer', 'Subject / message', 'Status', ''], rows)]);
+  }
+
+  function openTicket(t) {
+    var thread = h('div', { class: 'thread' });
+    var input = h('textarea', { rows: '4', maxlength: '1000', placeholder: 'Write your reply…', 'aria-label': 'Reply' });
+    var send = h('button', { type: 'button', class: 'btn primary', text: 'Send reply' });
+    var close = h('button', { type: 'button', class: 'btn', text: 'Close' });
+    var box = h('div', { class: 'dlg wide', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'dlg-title' }, [
+      h('h2', { id: 'dlg-title', text: t.ticketId + ' · ' + t.subject }),
+      h('div', { class: 'dlg-body' }, [h('p', { class: 'muted', text: [t.username, t.email].filter(Boolean).join(' · ') }), thread, input]),
+      h('div', { class: 'dlg-actions' }, [close, send])
+    ]);
+    var overlay = h('div', { class: 'dlg-overlay' }, [box]);
+    var previous = document.activeElement;
+    function message(who, text, date, mine) {
+      return h('div', { class: 'msg' + (mine ? ' mine' : '') }, [h('span', { class: 'muted', text: who + ' · ' + new Date(date).toLocaleString() }), h('p', { text: text })]);
+    }
+    function paint() {
+      thread.replaceChildren.apply(thread, [message(t.username || 'Customer', t.message, t.date)].concat((t.replies || []).map(function (r) { return message('Support', r.text, r.date, true); })));
+    }
+    function dismiss() {
+      document.removeEventListener('keydown', onKey);
+      overlay.remove();
+      if (previous && previous.focus) previous.focus();
+    }
+    function onKey(e) { if (e.key === 'Escape') dismiss(); }
+    send.addEventListener('click', function () {
+      var text = input.value.trim();
+      if (!text) return input.focus();
+      send.disabled = true;
+      api('/api/admin/tickets/' + encodeURIComponent(t.ticketId) + '/replies', 'POST', { message: text })
+        .then(function (updated) { t.replies = updated.replies; input.value = ''; paint(); toast('Reply sent'); })
+        .catch(fail)
+        .then(function () { send.disabled = false; });
+    });
+    close.addEventListener('click', dismiss);
+    overlay.addEventListener('click', function (e) { if (e.target === overlay) dismiss(); });
+    document.addEventListener('keydown', onKey);
+    paint();
+    document.body.appendChild(overlay);
+    input.focus();
   }
 
   views.users = function () { return renderUsers(); };
@@ -764,7 +806,7 @@
     product_create: ['Product created', 'ok'], product_update: ['Product updated', 'neutral'], product_edit: ['Product edited', 'neutral'], product_delete: ['Product deleted', 'bad'],
     hot_offers_update: ['Hot offers updated', 'neutral'], order_status: ['Order status changed', 'warn'], order_resend: ['Order notification resent', 'neutral'],
     review_approved: ['Review approved', 'ok'], review_hidden: ['Review hidden', 'warn'], review_pending: ['Review set to pending', 'warn'], review_delete: ['Review deleted', 'bad'],
-    ticket_status: ['Ticket status changed', 'neutral'], user_block: ['User blocked', 'bad'], user_unblock: ['User unblocked', 'ok']
+    ticket_status: ['Ticket status changed', 'neutral'], ticket_reply: ['Ticket reply sent', 'ok'], user_block: ['User blocked', 'bad'], user_unblock: ['User unblocked', 'ok']
   };
 
   function renderActivity() {
