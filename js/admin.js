@@ -806,7 +806,7 @@
     product_create: ['Product created', 'ok'], product_update: ['Product updated', 'neutral'], product_edit: ['Product edited', 'neutral'], product_delete: ['Product deleted', 'bad'],
     hot_offers_update: ['Hot offers updated', 'neutral'], order_status: ['Order status changed', 'warn'], order_resend: ['Order notification resent', 'neutral'],
     review_approved: ['Review approved', 'ok'], review_hidden: ['Review hidden', 'warn'], review_pending: ['Review set to pending', 'warn'], review_delete: ['Review deleted', 'bad'],
-    ticket_status: ['Ticket status changed', 'neutral'], ticket_reply: ['Ticket reply sent', 'ok'], user_block: ['User blocked', 'bad'], user_unblock: ['User unblocked', 'ok']
+    ticket_status: ['Ticket status changed', 'neutral'], ticket_reply: ['Ticket reply sent', 'ok'], forfaits_update: ['Forfaits updated', 'neutral'], data_reset: ['Data reset', 'bad'], data_reset_denied: ['Wrong reset code', 'bad'], user_block: ['User blocked', 'bad'], user_unblock: ['User unblocked', 'ok']
   };
 
   function renderActivity() {

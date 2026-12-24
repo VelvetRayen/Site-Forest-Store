@@ -282,3 +282,12 @@ td .badge + .btn { margin-left: 8px; }
 .msg p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .msg span { font-size: 12px; }
 .dlg textarea { width: 100%; resize: vertical; }
+
+.ff { margin-top: 18px; }
+.ff-body { display: grid; gap: 10px; }
+.ff-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 10px; }
+.ff-head { font-size: 12px; font-weight: 700; color: #8b93a1; }
+.ff-row input { width: 100%; min-width: 0; }
+.ff-body .btn { justify-self: end; }
+.reset-zone { display: flex; justify-content: flex-end; margin-top: 24px; }
+.dlg input[type="password"] { width: 100%; margin: 12px 0; }

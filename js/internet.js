@@ -104,3 +104,22 @@ if (quickBtn && quickMenu) {
 window.addEventListener('DOMContentLoaded', () => {
   if(window.lucide) lucide.createIcons();
 });
+
+async function loadForfaits() {
+  let items;
+  try {
+    const res = await fetch(FOREST_CONFIG.apiBaseUrl.replace(/\/+$/, '') + '/api/forfaits');
+    if (!res.ok) return;
+    items = (await res.json()).items;
+  } catch (e) { return; }
+  document.querySelectorAll('.package-card').forEach(card => {
+    const badge = card.querySelector('.type-badge').getAttribute('data-en');
+    const item = items.find(i => i.name === badge);
+    if (!item) return;
+    card.querySelector('.gigabytes-title').textContent = item.gb;
+    card.querySelector('.price-box').firstChild.textContent = item.price + ' ';
+    card.querySelector('button').onclick = () => chooseForfait(`${item.name} ${item.gb} GB - ${item.price} TND`);
+  });
+}
+
+loadForfaits();
