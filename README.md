@@ -66,7 +66,7 @@ Admin dashboard: open `/admin.html` and log in with `ADMIN_PASSWORD`. You can ed
 
 **Storefront**: the "Buy Now" button reads "Add to Panel" (`Ajouter au panneau` / `أضف إلى اللوحة` following `forest_lang`).
 
-**Tests**: `node tests/auth.test.js`, `node tests/admin.test.js`, `node tests/store.test.js`, and `cd server && node --test`.
+**Tests**: `cd server && node --test`.
 
 
 ## v4 changes
@@ -85,7 +85,7 @@ Admin dashboard: open `/admin.html` and log in with `ADMIN_PASSWORD`. You can ed
 - Validation lives in `server/pricing.js` (`prepareProduct`) and is mirrored in `js/admin-products.js`; keep the two in sync.
 - The seed route (`/api/products/seed`) replaces the whole catalog, so run it only for a first setup.
 
-**Tests**: `node tests/admin.test.js`, `node tests/admin-products.test.js`, `cd server && node --test` (includes `routes.test.js`, which runs the real `server.js` against in-memory fakes). `tests/e2e-products.js` drives Chromium (`NODE_PATH=<playwright> node tests/e2e-products.js` with the project served on :8123).
+**Tests**: `cd server && node --test` (includes `routes.test.js`, which runs the real `server.js` against in-memory fakes).
 
 
 ## Deploying the API (Render)
