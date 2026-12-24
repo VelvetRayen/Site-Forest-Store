@@ -402,7 +402,49 @@
       h('div', {}, [h('h2', { id: 'pm-heading', text: isNew ? 'Add product' : 'Edit product' }), h('p', { class: 'muted', text: isNew ? 'Fill in the details, you can change them later.' : p.title })]),
       closeBtn
     ]));
-    drawer.appendChild(h('div', { class: 'pm-body' }, [banner, form]));
+    // Quick jump tabs + live card preview
+    var body = h('div', { class: 'pm-body' }, [banner, form]);
+    var groups = [].slice.call(form.querySelectorAll('.fgroup'));
+    var tabs = groups.map(function (g) {
+      return h('button', { type: 'button', class: 'pm-tab', text: g.querySelector('legend').textContent, onclick: function () {
+        body.scrollTo({ top: body.scrollTop + g.getBoundingClientRect().top - body.getBoundingClientRect().top, behavior: 'smooth' });
+      } });
+    });
+    function spy() {
+      var at = 0, edge = body.getBoundingClientRect().top + 80;
+      groups.forEach(function (g, i) { if (g.getBoundingClientRect().top <= edge) at = i; });
+      if (body.scrollTop + body.clientHeight >= body.scrollHeight - 4) at = groups.length - 1;
+      tabs.forEach(function (t, i) { t.classList.toggle('active', i === at); });
+    }
+    body.addEventListener('scroll', spy);
+    tabs[0].classList.add("active");
+
+    var cardImg = h('img', { alt: '' });
+    cardImg.addEventListener('error', function () { if (cardImg.getAttribute('src') !== 'assets/img/logo.png') cardImg.src = 'assets/img/logo.png'; });
+    var cardBadge = h('span', { class: 'pm-card-badge' });
+    var cardName = h('strong');
+    var cardDesc = h('p', { class: 'muted' });
+    var cardPrice = h('span', { class: 'pm-card-price' });
+    var cardStock = h('span', { class: 'muted' });
+    function paintCard() {
+      var v = collect();
+      var src = v.image || 'assets/img/logo.png';
+      if (cardImg.getAttribute('src') !== src) cardImg.src = src;
+      cardBadge.textContent = v.badge;
+      cardBadge.hidden = !v.badge;
+      cardName.textContent = v.title || 'Product name';
+      cardDesc.textContent = v.desc;
+      var first = v.variants.filter(function (x) { return x.price; })[0];
+      cardPrice.textContent = v.mode === 'variants' ? (first ? first.price + ' (first pack)' : 'No price yet') : (v.price || 'No price yet');
+      cardStock.textContent = !v.visible ? 'Hidden from store' : v.inStock ? 'In stock' : 'Out of stock';
+    }
+    ['input', 'change', 'click'].forEach(function (type) { form.addEventListener(type, paintCard); });
+    paintCard();
+
+    drawer.appendChild(h('nav', { class: 'pm-tabs', 'aria-label': 'Sections' }, tabs));
+    drawer.appendChild(h('div', { class: 'pm-main' }, [body, h('aside', { class: 'pm-live', 'aria-label': 'Live preview' }, [
+      h('div', { class: 'pm-card' }, [cardImg, cardBadge, cardName, cardDesc, cardPrice, cardStock])
+    ])]));
     drawer.appendChild(h('footer', { class: 'pm-foot' }, [h('button', { type: 'button', class: 'btn', onclick: function () { close(); }, text: 'Cancel' }), saveBtn]));
 
     function text(el) { return el.value.replace(/\s+/g, ' ').trim(); }

@@ -442,3 +442,16 @@ a.filter-btn {
 #coupon-total { display: flex; justify-content: space-between; margin-top: 6px; color: #fff; font-size: 15px; }
 #coupon-total[hidden] { display: none; }
 #coupon-total s { color: #8b93a1; margin-right: 8px; }
+
+/* Loading skeleton + fly to cart */
+.sk-note { text-align: center; color: #9ca3af; margin: 8px 0 18px; }
+.sk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; }
+.sk-card { display: grid; gap: 12px; padding: 14px; background: #0d120d; border: 1px solid rgba(0, 255, 82, .15); border-radius: 16px; }
+.sk { height: 14px; border-radius: 8px; background: linear-gradient(90deg, #111c15 30%, #203a29 50%, #111c15 70%) 0 / 300% 100%; animation: skShine 1.3s linear infinite; }
+.sk-media { height: 150px; }
+.sk-line { width: 75%; }
+.sk-line.short { width: 40%; }
+.sk-btn { height: 40px; margin-top: 8px; }
+@keyframes skShine { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.fly-ghost { position: fixed; z-index: 2700; object-fit: cover; border-radius: 16px; pointer-events: none; box-shadow: 0 0 24px rgba(0, 255, 82, .5); }
+@media (prefers-reduced-motion: reduce) { .sk { animation: none; } }

@@ -552,3 +552,7 @@ html.cart-open {
   .currency-toggle svg,
   .currency-list { transition: none; }
 }
+
+/* Centre modal + top notifications */
+.cart-toast { top: calc(16px + env(safe-area-inset-top, 0px)); bottom: auto; inset-inline: 0; margin-inline: auto; width: max-content; transform: translateY(-160px); }
+.cart-toast.is-visible { transform: translateY(0); }

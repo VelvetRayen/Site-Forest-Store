@@ -138,3 +138,26 @@ body.pm-lock { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .pm-overlay, .pm-drawer, .switch-track, .switch-track::after, .chip-toggle { transition: none; }
 }
+
+/* Centre modal + top notifications */
+.pm-drawer {
+  top: 50%; left: 50%; right: auto; bottom: auto; width: min(900px, calc(100vw - 24px)); height: min(760px, calc(100vh - 24px)); height: min(760px, calc(100dvh - 24px));
+  border: 1px solid rgba(var(--accent-rgb), .3); border-radius: 20px; overflow: hidden; color-scheme: dark;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .65); opacity: 0; transform: translate(-50%, -50%) scale(.94); transition: opacity .22s ease, transform .22s ease;
+}
+.pm-drawer.open { opacity: 1; transform: translate(-50%, -50%); }
+.pm-tabs { display: flex; gap: 6px; padding: 10px 24px; overflow-x: auto; flex: none; border-bottom: 1px solid var(--line-soft); }
+.pm-tab { flex: none; padding: 7px 14px; font: inherit; font-size: 13px; font-weight: 700; color: var(--muted); background: transparent; border: 1px solid var(--line-soft); border-radius: 999px; cursor: pointer; }
+.pm-tab.active { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+.pm-main { flex: 1; display: flex; min-height: 0; }
+.pm-body { min-width: 0; }
+.pm-live { width: 280px; flex: none; padding: 20px; border-left: 1px solid var(--line-soft); overflow-y: auto; }
+.pm-card { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px; border: 1px solid var(--line-soft); border-radius: 14px; overflow-wrap: anywhere; }
+.pm-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; }
+.pm-card strong { color: #fff; font-size: 16px; }
+.pm-card p { font-size: 13px; }
+.pm-card-badge { padding: 2px 8px; font-size: 11px; font-weight: 800; color: var(--accent-ink); background: var(--accent); border-radius: 6px; }
+.pm-card-badge[hidden] { display: none; }
+.pm-card-price { color: var(--accent); font-size: 20px; font-weight: 900; }
+@media (max-width: 760px) { .pm-live { display: none; } .pm-tabs { padding-inline: 16px; } }
+@media (prefers-reduced-motion: reduce) { .pm-drawer { transition: none; } }

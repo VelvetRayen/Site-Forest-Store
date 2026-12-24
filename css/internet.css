@@ -481,3 +481,7 @@ a { text-decoration: none; color: inherit; }
 @media (max-width: 360px) {
   .sim .form-input { padding-inline: 8px; font-size: 21px; letter-spacing: .04em; }
 }
+
+/* Centre modal + top notifications */
+#toast-container { top: calc(16px + env(safe-area-inset-top, 0px)); bottom: auto; left: 0; right: 0; margin-inline: auto; width: max-content; max-width: calc(100vw - 32px); align-items: center; }
+@keyframes slideIn { from { transform: translateY(-40px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }

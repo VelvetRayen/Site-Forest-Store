@@ -291,3 +291,7 @@ td .badge + .btn { margin-left: 8px; }
 .ff-body .btn { justify-self: end; }
 .reset-zone { display: flex; justify-content: flex-end; margin-top: 24px; }
 .dlg input[type="password"] { width: 100%; margin: 12px 0; }
+
+/* Centre modal + top notifications */
+#toast { top: calc(16px + env(safe-area-inset-top, 0px)); bottom: auto; transform: translate(-50%, -20px); }
+#toast.show { transform: translate(-50%, 0); }

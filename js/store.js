@@ -65,6 +65,40 @@ async function fetchCatalog() {
 }
 
 let catalogRetryTimer = null;
+let catalogGaveUp = false;
+
+function skeletonHtml() {
+  const card = '<div class="sk-card"><div class="sk sk-media"></div><div class="sk sk-line"></div><div class="sk sk-line short"></div><div class="sk sk-btn"></div></div>';
+  return '<p class="sk-note" role="status">Loading products… this can take up to a minute.</p><div class="sk-grid" aria-hidden="true">' + card.repeat(8) + '</div>';
+}
+
+// The product picture flies to the cart icon, then the counter jumps
+function flyToCart(productId) {
+  const card = Array.from(document.querySelectorAll('[data-product]')).find(c => c.dataset.product === productId);
+  const img = card && card.querySelector('.product-img');
+  const target = Array.from(document.querySelectorAll('.cart-nav-btn')).find(b => b.getClientRects().length);
+  if (!img || !img.src || !target || !img.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const a = img.getBoundingClientRect();
+  const b = target.getBoundingClientRect();
+  const ghost = img.cloneNode();
+  ghost.removeAttribute('class');
+  ghost.alt = '';
+  ghost.className = 'fly-ghost';
+  Object.assign(ghost.style, { left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px' });
+  document.body.appendChild(ghost);
+  const dx = b.left + b.width / 2 - (a.left + a.width / 2);
+  const dy = b.top + b.height / 2 - (a.top + a.height / 2);
+  ghost.animate([
+    { transform: 'none', opacity: 1 },
+    { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 80}px) scale(.4)`, opacity: .9 },
+    { transform: `translate(${dx}px, ${dy}px) scale(.06)`, opacity: .4 }
+  ], { duration: 750, easing: 'ease-in-out' }).onfinish = () => {
+    ghost.remove();
+    target.classList.remove('cart-bump');
+    void target.offsetWidth;
+    target.classList.add('cart-bump');
+  };
+}
 async function loadCatalog() {
   const fresh = await fetchCatalog();
   if (fresh) { applyCatalog(fresh); return; }
@@ -80,6 +114,8 @@ async function loadCatalog() {
       renderProducts();
     } else if (tries >= 20) {
       clearInterval(catalogRetryTimer); catalogRetryTimer = null;
+      catalogGaveUp = true;
+      renderProducts();
     }
   }, 8000);
 }
@@ -219,7 +255,9 @@ function lazyLoadImages(container) {
 function renderProducts() {
   const container = document.getElementById('products-grid');
   if (!PRODUCTS.length) {
-    container.innerHTML = '<p style="text-align:center; color:#9ca3af; padding:60px 0;">Loading products… the server may be waking up, this can take up to a minute.</p>';
+    container.innerHTML = catalogGaveUp
+      ? '<p class="sk-note" role="alert">Products could not be loaded. Please refresh the page.</p>'
+      : skeletonHtml();
     return;
   }
   updateCounts();
@@ -481,6 +519,7 @@ function addToCartFromModal() {
   const checked = document.querySelector('input[name="product_variant"]:checked');
   const variant = checked ? currentSelectedProduct.variants.find(v => v.title === checked.value) : null;
   Cart.add(currentSelectedProduct, variant);
+  flyToCart(currentSelectedProduct.id);
   modal.classList.remove('active');
   showToast('🛒 Added to cart', currentSelectedProduct.title + (variant ? ' (' + variant.title + ')' : ''));
 }
@@ -493,6 +532,7 @@ function addToCartFromCard(productId) {
     return;
   }
   Cart.add(product, null);
+  flyToCart(product.id);
   showToast('🛒 Added to cart', product.title + (needsQuote(product) ? ' - starting price, final amount to be confirmed' : ''));
 }
 
@@ -969,7 +1009,7 @@ function showToast(title, description, duration = 6000) {
 
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
-    toast.style.transform = 'translateY(100px)';
+    toast.style.transform = 'translateY(-160px)';
     toast.style.opacity = '0';
   }, duration);
 }

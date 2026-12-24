@@ -37,7 +37,7 @@
 </head>
 <body>
 
-  <div id="toast-notification" role="status" aria-live="polite" style="position: fixed; bottom: 20px; right: 20px; background: #0d120d; border: 1px solid rgba(0,255,82,0.4); padding: 16px; border-radius: 12px; display: flex; align-items: center; gap: 12px; z-index: 3000; box-shadow: 0 0 20px rgba(0,255,82,0.2); transform: translateY(100px); opacity: 0; transition: all 0.3s ease;">
+  <div id="toast-notification" role="status" aria-live="polite" style="position: fixed; top: calc(16px + env(safe-area-inset-top, 0px)); left: 0; right: 0; margin-inline: auto; width: max-content; max-width: calc(100vw - 32px); background: #0d120d; border: 1px solid rgba(0,255,82,0.4); padding: 16px; border-radius: 12px; display: flex; align-items: center; gap: 12px; z-index: 3000; box-shadow: 0 0 20px rgba(0,255,82,0.2); transform: translateY(-160px); pointer-events: none; opacity: 0; transition: all 0.3s ease;">
     <div class="toast-icon-box" style="width: 28px; height: 28px; background: rgba(0,255,82,0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--green-a);">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
         <polyline points="20 6 9 17 4 12"></polyline>

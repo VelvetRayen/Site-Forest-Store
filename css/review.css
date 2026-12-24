@@ -467,3 +467,6 @@ a {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
+/* Centre modal + top notifications */
+#review-toast { top: calc(16px + env(safe-area-inset-top, 0px)); bottom: auto; left: 0; right: 0; margin-inline: auto; width: max-content; max-width: calc(100vw - 32px); transform: translateY(-160px); }
+#review-toast.show { transform: translateY(0); }
