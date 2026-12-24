@@ -39,7 +39,9 @@ function makeModel(name) {
     static async countDocuments() { return rows.length; }
     static async deleteOne(filter) { const i = rows.findIndex(r => matches(r, filter)); if (i > -1) rows.splice(i, 1); return { deletedCount: i > -1 ? 1 : 0 }; }
     static async deleteMany() { rows.length = 0; return {}; }
-    static async findOneAndUpdate(filter, update) { const row = rows.find(r => matches(r, filter)); if (!row) return null; Object.assign(row, update); return Object.assign({}, row); }
+    static async findOneAndUpdate(filter, update) { const row = rows.find(r => matches(r, filter)); if (!row) return null; const { $push, ...set } = update; Object.assign(row, set);
+      Object.keys($push || {}).forEach(k => { row[k] = (row[k] || []).concat($push[k]); });
+      return Object.assign({}, row); }
   };
 }
 function wrapRow(r) {
@@ -57,7 +59,7 @@ function wrapRow(r) {
 const fakes = {
   dotenv: { config() {} },
   cors: () => (req, res, next) => next && next(),
-  jsonwebtoken: { sign: () => 'tok', verify: token => { if (token === 'admin-token') return { role: 'admin' }; throw new Error('bad'); } },
+  jsonwebtoken: { sign: () => 'tok', verify: token => { if (token === 'admin-token') return { role: 'admin' }; if (token === 'user-token') return { role: 'user', sub: 'client-1' }; throw new Error('bad'); } },
   express: Object.assign(() => {
     const app = { disable() {}, set() {}, use() {}, listen(port, cb) { if (cb) cb(); } };
     ['get', 'post', 'put', 'patch', 'delete'].forEach(m => { app[m] = (path, ...handlers) => routes.push({ method: m.toUpperCase(), path, handlers }); });
@@ -186,7 +188,7 @@ test('stats: revenue counts Paid and Completed orders per currency, plus charts 
 
 test('pulse returns the live counters', async () => {
   const res = await call('GET', '/api/admin/pulse');
-  assert.deepStrictEqual(Object.keys(res.body).sort(), ['openTickets', 'orders', 'pendingOrders', 'pendingReviews', 'tickets']);
+  assert.deepStrictEqual(Object.keys(res.body).sort(), ['lastClientReply', 'openTickets', 'orders', 'pendingOrders', 'pendingReviews', 'tickets']);
   assert.strictEqual((await call('GET', '/api/admin/pulse', { token: null })).statusCode, 401);
 });
 
@@ -247,4 +249,27 @@ test('an active offer price becomes the store price for products without variant
   stores.Meta.length = 0;
   const reset = (await call('GET', '/api/products', { token: null })).body;
   assert.strictEqual(reset.find(p => p.id === 'gta-key').price, '$14.00');
+});
+
+test('tickets: one open ticket per client, and both sides can reply', async () => {
+  const token = 'user-token';
+  stores.User.push({ discordId: 'client-1', username: 'client' });
+  const body = { subject: 'No code', message: 'I did not receive my code' };
+  const first = await call('POST', '/api/tickets', { token, body });
+  assert.strictEqual(first.statusCode, 201);
+  assert.strictEqual((await call('POST', '/api/tickets', { token, body })).statusCode, 409);
+
+  const params = { ticketId: first.body.ticket.ticketId };
+  const mine = await call('POST', '/api/tickets/:ticketId/replies', { token, params, body: { message: 'Any news?' } });
+  assert.strictEqual(mine.statusCode, 201);
+  assert.strictEqual(mine.body.replies[0].from, 'client');
+  assert.strictEqual(mine.body.awaitingReply, true);
+
+  const staff = await call('POST', '/api/admin/tickets/:ticketId/replies', { params, body: { message: 'Checking' } });
+  assert.strictEqual(staff.body.replies[1].from, 'admin');
+  assert.strictEqual(staff.body.awaitingReply, false);
+
+  await call('PATCH', '/api/admin/tickets/:ticketId', { params, body: { status: 'Closed' } });
+  assert.strictEqual((await call('POST', '/api/tickets/:ticketId/replies', { token, params, body: { message: 'Hello' } })).statusCode, 409);
+  assert.strictEqual((await call('POST', '/api/tickets', { token, body })).statusCode, 201);
 });

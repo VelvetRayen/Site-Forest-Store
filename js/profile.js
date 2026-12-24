@@ -96,11 +96,47 @@ async function loadTickets() {
     <div class="tck-head"><b>${esc(t.subject)}</b><span class="badge ${t.status === 'Open' ? 'warn' : 'ok'}">${esc(t.status)}</span></div>
     <small>${esc(t.ticketId)}</small>
     <p>${esc(t.message)}</p>
-    ${(t.replies || []).map(r => `<div class="tck-reply"><small>Support · ${esc(new Date(r.date).toLocaleString())}</small><p>${esc(r.text)}</p></div>`).join('')}
+    ${(t.replies || []).map(r => `<div class="tck-reply${r.from === 'client' ? ' mine' : ''}"><small>${r.from === 'client' ? 'You' : 'Staff Team'} · ${esc(new Date(r.date).toLocaleString())}</small><p>${esc(r.text)}</p></div>`).join('')}
+    ${t.status === 'Open' ? `<form class="tck-form" data-id="${esc(t.ticketId)}">
+      <textarea class="form-control" rows="2" maxlength="1000" placeholder="Write your reply…" aria-label="Your reply" required></textarea>
+      <button type="submit" class="btn-primary">Reply</button>
+    </form>` : ''}
   </div>`).join('');
+  const hasOpen = res.data.some(t => t.status === 'Open');
+  $('support-ticket-form').hidden = hasOpen;
+  $('ticket-open-note').hidden = !hasOpen;
   if (html === ticketsShown) return;
   ticketsShown = html;
-  $('user-tickets').innerHTML = html;
+  // Keep what the client is typing when the list is redrawn.
+  const box = $('user-tickets');
+  const drafts = [...box.querySelectorAll('.tck-form textarea')].map(a => ({ id: a.form.dataset.id, value: a.value, focused: a === document.activeElement, start: a.selectionStart, end: a.selectionEnd }));
+  box.innerHTML = html;
+  box.querySelectorAll('.tck-form').forEach(f => {
+    const d = drafts.find(x => x.id === f.dataset.id);
+    if (!d) return;
+    const area = f.querySelector('textarea');
+    area.value = d.value;
+    if (d.focused) { area.focus(); area.setSelectionRange(d.start, d.end); }
+  });
+}
+
+async function submitReply(e) {
+  e.preventDefault();
+  const form = e.target, area = form.querySelector('textarea'), btn = form.querySelector('button');
+  const message = area.value.trim();
+  if (!message || btn.disabled) return;
+  btn.disabled = true;
+  try {
+    const res = await Auth.request('/api/tickets/' + encodeURIComponent(form.dataset.id) + '/replies', { method: 'POST', timeoutMs: 45000, body: { message } });
+    if (!res.ok) { toast(res.data.error || 'Your reply could not be sent. Please try again.'); return; }
+    // The list may have been redrawn while sending, so clear the box that is on screen now.
+    document.querySelectorAll('.tck-form').forEach(f => { if (f.dataset.id === form.dataset.id) f.querySelector('textarea').value = ''; });
+    await loadTickets();
+  } catch (err) {
+    toast('Server unreachable. Your reply was not sent, please try again in a moment.');
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 async function submitTicket(e) {
@@ -112,7 +148,7 @@ async function submitTicket(e) {
   btn.disabled = true;
   try {
     const res = await Auth.request('/api/tickets', { method: 'POST', timeoutMs: 45000, body: { subject, message, email: user.email || '' } });
-    if (!res.ok) { toast(res.data.error || 'Your ticket could not be sent. Please try again.'); return; }
+    if (!res.ok) { toast(res.data.error || 'Your ticket could not be sent. Please try again.'); loadTickets(); return; }
     toast(`Ticket ${res.data.ticket.ticketId} submitted successfully! We will contact you soon.`);
     $('support-ticket-form').reset();
     loadTickets();
@@ -158,6 +194,7 @@ function init() {
   });
   tiltPass();
   $('support-ticket-form').addEventListener('submit', submitTicket);
+  $('user-tickets').addEventListener('submit', submitReply);
   $('inv-close').addEventListener('click', closeInvoice);
   $('inv-print').addEventListener('click', () => window.print());
   modal.addEventListener('click', e => { if (e.target === modal) closeInvoice(); });

@@ -104,7 +104,9 @@ const Ticket = mongoose.model('Ticket', new mongoose.Schema({
   userId: { type: String, index: true, required: true },
   username: String, discordId: String, email: String,
   subject: String, message: String,
-  replies: [{ text: String, date: { type: Date, default: Date.now } }],
+  replies: [{ text: String, from: { type: String, enum: ['admin', 'client'], default: 'admin' }, date: { type: Date, default: Date.now } }],
+  awaitingReply: { type: Boolean, default: false },
+  clientReplyAt: Date,
   status: { type: String, enum: ['Open', 'Closed'], default: 'Open' },
   notified: { type: Boolean, default: false },
   notifying: { type: Boolean, default: false },
@@ -296,8 +298,8 @@ function publicOrder(o) {
 
 const ticketJson = t => ({
   ticketId: t.ticketId, username: t.username, discordId: t.discordId, email: t.email, subject: t.subject,
-  message: t.message, status: t.status, date: t.createdAt, notified: t.notified,
-  replies: (t.replies || []).map(r => ({ text: r.text, date: r.date }))
+  message: t.message, status: t.status, date: t.createdAt, notified: t.notified, awaitingReply: !!t.awaitingReply,
+  replies: (t.replies || []).map(r => ({ text: r.text, from: r.from || 'admin', date: r.date }))
 });
 
 const reviewJson = r => ({
@@ -799,6 +801,10 @@ require('./spin').register(app, { coupons, mongoose, Meta, requireUser, requireA
 /* ---------- support tickets ---------- */
 const ticketLimiter = createRateLimiter({ windowMs: 10 * 60 * 1000, max: 5 });
 
+const replyLimiter = createRateLimiter({ windowMs: 10 * 60 * 1000, max: 20 });
+const creatingTicket = new Set(); // stops two parallel requests from opening two tickets
+const MAX_REPLIES = 100;
+
 app.post('/api/tickets', ticketLimiter, requireUser, wrap(async (req, res) => {
   const body = req.body || {};
   const subject = clean(body.subject, 100);
@@ -809,16 +815,25 @@ app.post('/api/tickets', ticketLimiter, requireUser, wrap(async (req, res) => {
   }
   if (email && !EMAIL_PATTERN.test(email)) return res.status(400).json({ error: 'Please enter a valid email address' });
 
+  const userId = req.user.discordId;
+  const alreadyOpen = { error: 'You already have an open ticket. Please reply to it instead.' };
+  if (creatingTicket.has(userId)) return res.status(409).json(alreadyOpen);
+  creatingTicket.add(userId);
   let ticket = null;
+  try {
+  if (await Ticket.findOne({ userId, status: 'Open' })) return res.status(409).json(alreadyOpen);
   for (let attempt = 0; attempt < 5 && !ticket; attempt++) {
     try {
       ticket = await Ticket.create({
         ticketId: 'TCK-' + crypto.randomInt(100000, 1000000), userId: req.user.discordId,
-        username: req.user.username, discordId: discordOnly(req.user.discordId, req.user.discordId), email, subject, message
+        username: req.user.username, discordId: discordOnly(req.user.discordId, req.user.discordId), email, subject, message, status: 'Open'
       });
     } catch (err) {
       if (!(err && err.code === 11000)) throw err;
     }
+  }
+  } finally {
+    creatingTicket.delete(userId);
   }
   if (!ticket) return res.status(500).json({ error: 'Could not create the ticket, please try again' });
   res.status(201).json({ ok: true, ticket: { ticketId: ticket.ticketId, status: ticket.status, date: ticket.createdAt } });
@@ -830,10 +845,21 @@ app.get('/api/tickets/mine', requireUser, wrap(async (req, res) => {
   res.json(tickets.map(ticketJson));
 }));
 
+app.post('/api/tickets/:ticketId/replies', replyLimiter, requireUser, wrap(async (req, res) => {
+  const text = cleanMultiline(req.body && req.body.message, 1000);
+  if (!text) return res.status(400).json({ error: 'Please write a reply' });
+  const ticket = await Ticket.findOneAndUpdate(
+    { ticketId: req.params.ticketId, userId: req.user.discordId, status: 'Open', ['replies.' + (MAX_REPLIES - 1)]: { $exists: false } },
+    { $push: { replies: { text, from: 'client' } }, awaitingReply: true, clientReplyAt: new Date() },
+    { new: true });
+  if (!ticket) return res.status(409).json({ error: 'This ticket is closed or cannot receive more replies' });
+  res.status(201).json(ticketJson(ticket));
+}));
+
 app.post('/api/admin/tickets/:ticketId/replies', requireAdminAuth, wrap(async (req, res) => {
   const text = cleanMultiline(req.body && req.body.message, 1000);
   if (!text) return res.status(400).json({ error: 'Please write a reply' });
-  const ticket = await Ticket.findOneAndUpdate({ ticketId: req.params.ticketId }, { $push: { replies: { text } } }, { new: true });
+  const ticket = await Ticket.findOneAndUpdate({ ticketId: req.params.ticketId }, { $push: { replies: { text, from: 'admin' } }, awaitingReply: false }, { new: true });
   if (!ticket) return res.status(404).json({ error: 'Ticket not found' });
   audit(req, 'ticket_reply', ticket.ticketId, '');
   res.status(201).json(ticketJson(ticket));
@@ -896,7 +922,9 @@ app.get('/api/admin/pulse', requireAdminAuth, wrap(async (req, res) => {
     Ticket.countDocuments(), Ticket.countDocuments({ status: 'Open' }),
     Review.countDocuments({ status: 'pending' })
   ]);
-  res.json({ orders, pendingOrders, tickets, openTickets, pendingReviews });
+  const [latest] = await Ticket.find({ clientReplyAt: { $exists: true } }).sort({ clientReplyAt: -1 }).limit(1).lean();
+  const lastClientReply = latest && latest.clientReplyAt ? new Date(latest.clientReplyAt).getTime() : 0;
+  res.json({ orders, pendingOrders, tickets, openTickets, pendingReviews, lastClientReply });
 }));
 
 app.get('/api/admin/audit', requireAdminAuth, wrap(async (req, res) => {

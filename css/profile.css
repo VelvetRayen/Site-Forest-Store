@@ -302,3 +302,11 @@ footer { border-top: 1px solid rgba(0, 255, 82, 0.15); padding: 64px 0 32px; col
 .tck small { color: var(--text-muted); }
 .tck p { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .tck-reply { margin-top: 10px; padding: 10px 12px; background: rgba(0,255,82,.08); border: 1px solid rgba(0,255,82,.25); border-radius: 8px; }
+
+#user-tickets { max-height: 520px; }
+.tck { flex-shrink: 0; }
+.tck-reply { margin-right: 32px; }
+.tck-reply.mine { margin: 10px 0 0 32px; background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.12); }
+.tck-form { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; margin-top: 12px; }
+.tck-form textarea { resize: vertical; }
+.tck-note { margin-bottom: 4px; padding: 10px 12px; border-radius: 10px; font-size: 13px; color: #fbbf24; background: rgba(251,191,36,.1); border: 1px solid rgba(251,191,36,.35); }

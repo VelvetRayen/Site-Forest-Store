@@ -307,6 +307,7 @@
       var parts = [];
       if (p.orders > prev.orders) parts.push((p.orders - prev.orders) + ' new order(s)');
       if (p.tickets > prev.tickets) parts.push((p.tickets - prev.tickets) + ' new ticket(s)');
+      if ((p.lastClientReply || 0) > (prev.lastClientReply || 0)) parts.push('a customer replied to a ticket');
       if ((p.pendingReviews || 0) > (prev.pendingReviews || 0)) parts.push('a review waiting for approval');
       if (!parts.length) { paintCounts(); return; }
       toast(parts.join(', '));
@@ -670,7 +671,7 @@
         h('td', {}, [h('strong', { text: t.ticketId }), h('div', { class: 'muted', text: new Date(t.date).toLocaleString() })]),
         h('td', {}, [h('div', { text: t.username || '-' }), h('div', { class: 'muted', text: [t.discordId, t.email].filter(Boolean).join(' · ') })]),
         h('td', {}, [h('strong', { text: t.subject }), h('div', { class: 'muted', style: 'white-space:pre-wrap', text: t.message })]),
-        h('td', {}, [select]),
+        h('td', {}, [select, t.awaitingReply && t.status === 'Open' ? h('div', { class: 'muted', text: '● Waiting reply' }) : h('span')]),
         h('td', {}, [h('button', { type: 'button', class: 'btn', text: 'Open', onclick: function () { openTicket(t); } })])
       ]);
     });
@@ -693,7 +694,7 @@
       return h('div', { class: 'msg' + (mine ? ' mine' : '') }, [h('span', { class: 'muted', text: who + ' · ' + new Date(date).toLocaleString() }), h('p', { text: text })]);
     }
     function paint() {
-      thread.replaceChildren.apply(thread, [message(t.username || 'Customer', t.message, t.date)].concat((t.replies || []).map(function (r) { return message('Support', r.text, r.date, true); })));
+      thread.replaceChildren.apply(thread, [message(t.username || 'Customer', t.message, t.date)].concat((t.replies || []).map(function (r) { return r.from === 'client' ? message(t.username || 'Customer', r.text, r.date) : message('Staff Team', r.text, r.date, true); })));
     }
     function dismiss() {
       document.removeEventListener('keydown', onKey);
@@ -706,7 +707,7 @@
       if (!text) return input.focus();
       send.disabled = true;
       api('/api/admin/tickets/' + encodeURIComponent(t.ticketId) + '/replies', 'POST', { message: text })
-        .then(function (updated) { t.replies = updated.replies; input.value = ''; paint(); toast('Reply sent'); })
+        .then(function (updated) { t.replies = updated.replies; t.awaitingReply = updated.awaitingReply; render(); input.value = ''; paint(); toast('Reply sent'); })
         .catch(fail)
         .then(function () { send.disabled = false; });
     });
