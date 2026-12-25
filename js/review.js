@@ -16,6 +16,7 @@ async function loadReviews() {
     const res = await Auth.request('/api/reviews');
     if (!res.ok || !Array.isArray(res.data)) throw new Error('bad response');
     allReviews = res.data;
+    pickedReviews = pickRandom(allReviews, REVIEWS_SHOWN);
     reviewsError = false;
   } catch (e) {
     reviewsError = true;
@@ -23,8 +24,18 @@ async function loadReviews() {
   renderReviews();
 }
 
-const REVIEWS_PER_PAGE = 6;
-let reviewPage = 1;
+const REVIEWS_SHOWN = 4;
+let pickedReviews = [];
+
+// Fisher-Yates shuffle: a different set on every refresh.
+function pickRandom(list, count) {
+  const copy = list.slice();
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy.slice(0, count);
+}
 
 function esc(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -37,15 +48,10 @@ function renderReviews() {
   if (!reviews.length) {
     container.innerHTML = '<p style="grid-column:1/-1; text-align:center; color:#9ca3af; padding:40px 0;">' +
       (reviewsError ? 'Could not load reviews. The server may be waking up, please refresh in a moment.' : 'No reviews yet. Be the first to share your experience!') + '</p>';
-    renderReviewPagination(1);
     return;
   }
 
-  const totalPages = Math.max(1, Math.ceil(reviews.length / REVIEWS_PER_PAGE));
-  reviewPage = Math.min(Math.max(1, reviewPage), totalPages);
-  const pageItems = reviews.slice((reviewPage - 1) * REVIEWS_PER_PAGE, reviewPage * REVIEWS_PER_PAGE);
-
-  container.innerHTML = pageItems.map(r => `
+  container.innerHTML = pickedReviews.map(r => `
     <div class="card-hover" style="background:rgba(255,255,255,.02); border:1px solid rgba(0,255,82,.2); border-radius:18px; padding:22px; display:flex; flex-direction:column; justify-content:space-between;">
       <div>
         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
@@ -76,49 +82,8 @@ function renderReviews() {
     </div>
   `).join('');
 
-  renderReviewPagination(totalPages);
   if (window.lucide) lucide.createIcons();
 }
-
-function pageNumbers(total, current) {
-  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
-  const pages = [1];
-  const start = Math.max(2, current - 1);
-  const end = Math.min(total - 1, current + 1);
-  if (start > 2) pages.push('…');
-  for (let i = start; i <= end; i++) pages.push(i);
-  if (end < total - 1) pages.push('…');
-  pages.push(total);
-  return pages;
-}
-
-function renderReviewPagination(totalPages) {
-  const nav = document.getElementById('reviews-pagination');
-  if (totalPages <= 1) {
-    nav.innerHTML = '';
-    return;
-  }
-  const numbers = pageNumbers(totalPages, reviewPage).map(n => n === '…'
-    ? '<span class="page-gap">…</span>'
-    : `<button type="button" class="page-btn${n === reviewPage ? ' active' : ''}" data-page="${n}"${n === reviewPage ? ' aria-current="page"' : ''}>${n}</button>`
-  ).join('');
-  nav.innerHTML =
-    `<button type="button" class="page-btn page-btn-wide" data-page="${reviewPage - 1}"${reviewPage === 1 ? ' disabled' : ''}>&laquo; Prev</button>` +
-    numbers +
-    `<button type="button" class="page-btn page-btn-wide" data-page="${reviewPage + 1}"${reviewPage === totalPages ? ' disabled' : ''}>Next &raquo;</button>`;
-}
-
-function changeReviewPage(page) {
-  reviewPage = page;
-  renderReviews();
-  document.getElementById('reviews-container').scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-document.getElementById('reviews-pagination').addEventListener('click', e => {
-  const btn = e.target.closest('.page-btn');
-  if (!btn || btn.disabled) return;
-  changeReviewPage(parseInt(btn.getAttribute('data-page'), 10));
-});
 
 let currentSelectedStars = 5;
 const starIcons = document.querySelectorAll('#star-selector i');
@@ -173,7 +138,6 @@ async function submitNewReview(e) {
   starIcons.forEach(s => s.style.color = '#ffc107');
   fillReviewerName();
 
-  reviewPage = 1;
   await loadReviews();
   showToast("Thank you for your feedback!", "Your review was submitted and will appear once it is approved.");
 }

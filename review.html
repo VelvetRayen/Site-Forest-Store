@@ -111,12 +111,11 @@
           <div>
             <h2 style="color:#fff; font-size:22px; font-weight:800; margin:0 0 20px; display:flex; align-items:center; gap:10px;">
               <i data-lucide="message-square" style="color:var(--green-a);"></i>
-              <span>All Reviews (<span id="review-count">0</span>)</span>
+              <span>Reviews (<span id="review-count">0</span>)</span>
             </h2>
 
-            <div id="reviews-container" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap:20px;">
+            <div id="reviews-container" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap:20px;">
             </div>
-            <div id="reviews-pagination" class="pagination-nav"></div>
           </div>
 
           <div style="position:sticky; top:100px; background:rgba(255,255,255,.02); border:1px solid rgba(0,255,82,.25); border-radius:20px; padding:28px; box-shadow:0 0 30px rgba(0,0,0,0.5);">
@@ -210,6 +209,15 @@
             </form>
           </div>
 
+        </div>
+
+        <div class="discord-box">
+          <div class="discord-head">
+            <h2>Reviews from Discord</h2>
+            <span class="discord-live">Updates every 30s</span>
+            <a class="btn-primary discord-join" href="https://discord.gg/Zh6n2mQDh7" target="_blank" rel="noopener noreferrer">Join our Discord</a>
+          </div>
+          <div id="discord-reviews" class="discord-list" tabindex="0"><p class="discord-empty">Loading Discord reviews…</p></div>
         </div>
 
       </div>
@@ -345,5 +353,6 @@
 
   <script src="js/particles.js"></script>
   <script src="js/review.js"></script>
+  <script src="js/discord-reviews.js"></script>
 </body>
 </html>

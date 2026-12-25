@@ -722,6 +722,46 @@ app.post('/api/admin/orders/:orderId/resend', requireAdminAuth, wrap(async (req,
 }));
 
 /* ---------- reviews ---------- */
+// Latest messages of the Discord reviews channel, cached so visitors never hit Discord's rate limit.
+let discordCache = { at: 0, data: [] };
+app.get('/api/discord-reviews', wrap(async (req, res) => {
+  const { DISCORD_BOT_TOKEN, DISCORD_REVIEWS_CHANNEL_ID } = process.env;
+  if (!DISCORD_BOT_TOKEN || !DISCORD_REVIEWS_CHANNEL_ID) return res.json([]);
+  if (Date.now() - discordCache.at >= 30000) {
+    discordCache.at = Date.now();
+    try {
+      const r = await fetch('https://discord.com/api/v10/channels/' + encodeURIComponent(DISCORD_REVIEWS_CHANNEL_ID) + '/messages?limit=30', {
+        headers: { Authorization: 'Bot ' + DISCORD_BOT_TOKEN }, signal: AbortSignal.timeout(8000)
+      });
+      if (!r.ok) throw new Error('Discord HTTP ' + r.status);
+      discordCache.data = (await r.json()).map(discordReview).filter(m => m.title || m.text || m.images.length);
+    } catch (err) {
+      console.error('Discord reviews failed:', err.message);
+    }
+  }
+  res.json(discordCache.data);
+}));
+
+function discordReview(m) {
+  const names = new Map((m.mentions || []).map(u => [u.id, u.global_name || u.username]));
+  const tidy = s => String(s || '')
+    .replace(/<@!?(\d+)>/g, (_, id) => '@' + (names.get(id) || 'member'))
+    .replace(/<a?:\w+:\d+>|<[#@]&?\d+>/g, '')
+    .replace(/\*\*|__/g, '').trim();
+  const embeds = m.embeds || [];
+  const text = [m.content].concat(embeds.flatMap(e => [e.description, ...(e.fields || []).map(f => f.name + ': ' + f.value)]));
+  const images = (m.attachments || []).filter(a => String(a.content_type).startsWith('image/')).map(a => a.url)
+    .concat(embeds.map(e => e.image && e.image.url).filter(u => /^https:/.test(u || '')));
+  return {
+    id: m.id,
+    author: m.author.global_name || m.author.username,
+    title: tidy((embeds.find(e => e.title) || {}).title),
+    text: text.map(tidy).filter(Boolean).join('\n'),
+    images,
+    date: m.timestamp
+  };
+}
+
 app.get('/api/reviews', wrap(async (req, res) => {
   const reviews = await Review.find({ status: { $nin: ['pending', 'hidden'] } }).sort({ createdAt: -1 }).limit(200).lean();
   // "Verified Buyer" only when the author has a Completed order containing that product.
