@@ -730,11 +730,11 @@ app.get('/api/discord-reviews', wrap(async (req, res) => {
   if (Date.now() - discordCache.at >= 30000) {
     discordCache.at = Date.now();
     try {
-      const r = await fetch('https://discord.com/api/v10/channels/' + encodeURIComponent(DISCORD_REVIEWS_CHANNEL_ID) + '/messages?limit=30', {
+      const r = await fetch('https://discord.com/api/v10/channels/' + encodeURIComponent(DISCORD_REVIEWS_CHANNEL_ID) + '/messages?limit=100', {
         headers: { Authorization: 'Bot ' + DISCORD_BOT_TOKEN }, signal: AbortSignal.timeout(8000)
       });
       if (!r.ok) throw new Error('Discord HTTP ' + r.status);
-      discordCache.data = (await r.json()).map(discordReview).filter(m => m.title || m.text || m.images.length);
+      discordCache.data = (await r.json()).map(discordReview).filter(m => m.images.length);
     } catch (err) {
       console.error('Discord reviews failed:', err.message);
     }
@@ -742,24 +742,10 @@ app.get('/api/discord-reviews', wrap(async (req, res) => {
   res.json(discordCache.data);
 }));
 
+// Only the feedback cards posted by the bot: no text, no separator line.
 function discordReview(m) {
-  const names = new Map((m.mentions || []).map(u => [u.id, u.global_name || u.username]));
-  const tidy = s => String(s || '')
-    .replace(/<@!?(\d+)>/g, (_, id) => '@' + (names.get(id) || 'member'))
-    .replace(/<a?:\w+:\d+>|<[#@]&?\d+>/g, '')
-    .replace(/\*\*|__/g, '').trim();
-  const embeds = m.embeds || [];
-  const text = [m.content].concat(embeds.flatMap(e => [e.description, ...(e.fields || []).map(f => f.name + ': ' + f.value)]));
-  const images = (m.attachments || []).filter(a => String(a.content_type).startsWith('image/')).map(a => a.url)
-    .concat(embeds.map(e => e.image && e.image.url).filter(u => /^https:/.test(u || '')));
-  return {
-    id: m.id,
-    author: m.author.global_name || m.author.username,
-    title: tidy((embeds.find(e => e.title) || {}).title),
-    text: text.map(tidy).filter(Boolean).join('\n'),
-    images,
-    date: m.timestamp
-  };
+  const images = m.author.bot ? (m.attachments || []).filter(a => a.filename === 'feedback.png').map(a => a.url) : [];
+  return { id: m.id, images };
 }
 
 app.get('/api/reviews', wrap(async (req, res) => {

@@ -480,6 +480,6 @@ a {
 .discord-list { max-height: 560px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
 .discord-msg { flex-shrink: 0; width: 100%; max-width: 780px; margin: 0 auto; padding: 18px; background: #0f130f; border: 1px solid rgba(0,255,82,.15); border-left: 4px solid var(--green-a); border-radius: 12px; font-size: 13.5px; color: #d1d5db; overflow-wrap: anywhere; white-space: pre-line; }
 .discord-msg strong { color: #fff; display: block; }
-.discord-msg img { display: block; max-width: 100%; margin-top: 10px; border-radius: 8px; }
+.discord-msg img { display: block; width: 100%; border-radius: 8px; }
 .discord-msg small { display: block; margin-top: 8px; color: #8b93a1; }
 .discord-empty { text-align: center; color: #9ca3af; padding: 30px 0; }

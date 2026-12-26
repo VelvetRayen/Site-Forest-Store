@@ -26,15 +26,12 @@
       res.data.forEach(m => {
         const card = add(box, 'article');
         card.className = 'discord-msg';
-        add(card, 'strong', m.title || m.author);
-        if (m.text) add(card, 'div', m.text);
         m.images.forEach(url => {
           const img = add(card, 'img');
           img.src = url;
           img.alt = 'Review image';
           img.loading = 'lazy';
         });
-        add(card, 'small', new Date(m.date).toLocaleString());
       });
     } catch (e) {
       if (!last) empty('Could not load Discord reviews. Trying again shortly.');
